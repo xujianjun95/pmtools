@@ -28,12 +28,21 @@ function ProjectCard({ project, reversed = false }) {
       onFocus={() => setIsPreviewActive(true)}
       onBlur={handleCardBlur}
     >
-      <Link
-        to={`/project/${project.id}`}
-        className={styles.cardLink}
-        aria-label={`查看 ${project.title} 项目详情`}
-        onClick={handleCardClick}
-      />
+      {project.id === 'yessir' ? (
+        <a
+          href="/project/yessir/"
+          className={styles.cardLink}
+          aria-label={`查看 ${project.title} 项目详情`}
+          onClick={handleCardClick}
+        />
+      ) : (
+        <Link
+          to={`/project/${project.id}`}
+          className={styles.cardLink}
+          aria-label={`查看 ${project.title} 项目详情`}
+          onClick={handleCardClick}
+        />
+      )}
 
       <div className={styles.mockupWrap}>
         <div className={styles.mockupInner} data-project-preview>

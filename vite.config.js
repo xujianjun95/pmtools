@@ -20,9 +20,62 @@ const localFontStyles = {
   },
 }
 
+const yessirStaticSite = {
+  name: 'yessir-static-site',
+  configureServer(server) {
+    const indexPath = new URL('./public/project/yessir/index.html', import.meta.url)
+
+    server.middlewares.use((request, response, next) => {
+      const rawUrl = request.url || ''
+      const queryIndex = rawUrl.indexOf('?')
+      const pathname = queryIndex === -1 ? rawUrl : rawUrl.slice(0, queryIndex)
+      const search = queryIndex === -1 ? '' : rawUrl.slice(queryIndex)
+
+      if (pathname === '/project/yessir') {
+        response.statusCode = 302
+        response.setHeader('Location', `/project/yessir/${search}`)
+        response.end()
+        return
+      }
+
+      if (pathname === '/project/yessir/' || pathname === '/project/yessir/index.html') {
+        const html = readFileSync(indexPath, 'utf8')
+        response.statusCode = 200
+        response.setHeader('Content-Type', 'text/html; charset=utf-8')
+        response.setHeader('Cache-Control', 'no-cache')
+        if (request.method === 'HEAD') {
+          response.end()
+          return
+        }
+        response.end(html)
+        return
+      }
+
+      next()
+    })
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use((request, response, next) => {
+      const rawUrl = request.url || ''
+      const queryIndex = rawUrl.indexOf('?')
+      const pathname = queryIndex === -1 ? rawUrl : rawUrl.slice(0, queryIndex)
+      const search = queryIndex === -1 ? '' : rawUrl.slice(queryIndex)
+
+      if (pathname === '/project/yessir') {
+        response.statusCode = 302
+        response.setHeader('Location', `/project/yessir/${search}`)
+        response.end()
+        return
+      }
+
+      next()
+    })
+  },
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), localFontStyles],
+  plugins: [react(), localFontStyles, yessirStaticSite],
   server: {
     port: 5173,
     strictPort: true,
