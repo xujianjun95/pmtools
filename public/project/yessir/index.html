@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="zh-CN" data-site-theme="light" data-ys-theme="light" data-ys-accent="blue">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YesSir · 刚才那个网页，一搜就回来。</title>
+    <meta
+      name="description"
+      content="YesSir 是一款 Chrome 标签页管理扩展。双击 ⌘ 或 Ctrl，跨窗口秒搜、AI 智能分组、拖拽置顶与后悔药找回。"
+    />
+    <link rel="icon" type="image/png" sizes="48x48" href="/project/yessir/assets/icon-48.png" />
+    <link rel="icon" type="image/png" sizes="128x128" href="/project/yessir/assets/icon-128.png" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('yessir-site-theme');
+          var theme = (saved === 'dark' || saved === 'light')
+            ? saved
+            : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.setAttribute('data-site-theme', theme);
+          document.documentElement.setAttribute('data-ys-theme', theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="/project/yessir/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#demo">跳到交互演示</a>
+
+    <div class="page-shell">
+      <!-- 顶部导航 -->
+      <header class="site-header" id="site-header">
+        <div class="header-inner">
+          <a href="#top" class="brand-link" aria-label="YesSir 返回顶部">
+            <img
+              src="/project/yessir/assets/yessir-logo.png"
+              width="36"
+              height="36"
+              alt="YesSir 小黄文件夹标志"
+              class="brand-logo"
+            />
+            <span class="brand-wordmark">YesSir</span>
+          </a>
+
+          <nav class="site-nav" aria-label="主导航">
+            <a href="#demo" class="nav-link" data-nav="demo">功能</a>
+            <a href="#guide" class="nav-link" data-nav="guide">使用指南</a>
+            <a href="#changelog" class="nav-link" data-nav="changelog">更新日志</a>
+            <a
+              href="https://github.com/xujianjun95/YesSir"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="nav-link nav-external"
+            >
+              GitHub <span aria-hidden="true">↗</span>
+            </a>
+          </nav>
+
+          <button
+            type="button"
+            class="theme-toggle-btn"
+            id="site-theme-toggle"
+            aria-pressed="false"
+            aria-label="切换到深色模式"
+            title="切换到深色模式"
+          >
+            <svg class="theme-icon theme-icon-moon" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16.25 11.45A6.5 6.5 0 0 1 8.55 3.75a6.5 6.5 0 1 0 7.7 7.7Z" />
+            </svg>
+            <svg class="theme-icon theme-icon-sun" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="10" cy="10" r="3.5" />
+              <path d="M10 2.5v1.6M10 15.9v1.6M4.7 4.7l1.15 1.15M14.15 14.15l1.15 1.15M2.5 10h1.6M15.9 10h1.6M4.7 15.3l1.15-1.15M14.15 5.85l1.15-1.15" />
+            </svg>
+          </button>
+        </div>
+        <div class="header-rule" aria-hidden="true"></div>
+      </header>
+
+      <main id="top">
+        <!-- 首屏：还原确认稿奶油白 + 暖黄圆盘 + 大号小黄文件夹 + 浮动标签 -->
+        <section class="hero" id="hero-section" aria-label="YesSir 首屏介绍">
+          <div class="hero-copy">
+            <h1 class="hero-title">
+              刚才那个网页，<br />一搜就回来。
+            </h1>
+            <p class="hero-subtitle">
+              双击 <kbd class="inline-kbd">⌘</kbd> 或 <kbd class="inline-kbd">Ctrl</kbd>，输入记得的几个字，<br />就能在所有 Chrome 窗口里找到它。
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn-primary" id="hero-try-btn">
+                <span>试试搜索</span>
+                <span class="btn-arrow-down" aria-hidden="true">↓</span>
+              </button>
+              <a href="#install" class="link-secondary" id="hero-install-link">
+                <span>下载与安装</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="hero-stage" id="hero-stage">
+            <div class="hero-scroll-layer">
+              <div class="hero-sun-parallax">
+                <div class="hero-sun-halo" aria-hidden="true"></div>
+                <div class="hero-sun" aria-hidden="true">
+                  <span class="hero-sun-rim-spin" aria-hidden="true"></span>
+                  <span class="hero-sun-core" aria-hidden="true"></span>
+                  <span class="hero-sun-sheen" aria-hidden="true"></span>
+                </div>
+              </div>
+
+              <div class="hero-folder-parallax">
+                <div class="hero-folder-enter">
+                  <div class="hero-folder-tilt">
+                    <span class="hero-folder-shadow" aria-hidden="true"></span>
+                    <button
+                      type="button"
+                      class="hero-folder-btn"
+                      id="hero-folder-btn"
+                      aria-label="点击 YesSir 小黄文件夹标志触发弹跳彩蛋"
+                      title="点我试试"
+                    >
+                      <img
+                        src="/project/yessir/assets/yessir-logo-eyeless.png"
+                        width="360"
+                        height="360"
+                        alt="YesSir 大号小黄文件夹标志，里面装着一张蓝色网页标签"
+                        class="hero-folder-img"
+                        draggable="false"
+                      />
+                      <span class="hero-folder-eyes" aria-hidden="true">
+                        <span class="hero-eye-group">
+                          <span class="hero-eye hero-eye-left">
+                            <span class="hero-eye-glint"></span>
+                          </span>
+                          <span class="hero-eye hero-eye-right">
+                            <span class="hero-eye-glint"></span>
+                          </span>
+                        </span>
+                      </span>
+                      <span class="hero-folder-gloss" aria-hidden="true"></span>
+                      <span class="hero-spark-ring" aria-hidden="true"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 三张白底黑框浮动网页标签 -->
+              <div class="hero-chip-slot chip-pos-1">
+                <div class="hero-chip-parallax">
+                  <div class="hero-chip-float">
+                    <button
+                      type="button"
+                      class="hero-chip"
+                      data-hero-tab="tab-1"
+                      aria-label="在演示中定位到首页需求"
+                    >
+                      <span class="site-badge" style="--badge-bg:#3B66F5" aria-hidden="true">F</span>
+                      <span class="hero-chip-text">首页需求</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hero-chip-slot chip-pos-2">
+                <div class="hero-chip-parallax">
+                  <div class="hero-chip-float">
+                    <button
+                      type="button"
+                      class="hero-chip"
+                      data-hero-tab="tab-3"
+                      aria-label="在演示中定位到首页设计稿"
+                    >
+                      <span class="site-badge" style="--badge-bg:#9357F7" aria-hidden="true">F</span>
+                      <span class="hero-chip-text">首页设计稿</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hero-chip-slot chip-pos-3">
+                <div class="hero-chip-parallax">
+                  <div class="hero-chip-float">
+                    <button
+                      type="button"
+                      class="hero-chip"
+                      data-hero-tab="tab-5"
+                      aria-label="在演示中定位到首页开发"
+                    >
+                      <span class="site-badge" style="--badge-bg:#24292F" aria-hidden="true">G</span>
+                      <span class="hero-chip-text">首页开发</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 核心交互演示区：先体验再安装 -->
+        <section class="demo-section" id="demo" aria-labelledby="demo-heading">
+          <div class="section-head reveal">
+            <span class="eyebrow">交互演示</span>
+            <h2 class="section-title" id="demo-heading">先上手试一圈，再决定装不装。</h2>
+          </div>
+
+          <div class="quick-bar reveal">
+            <div class="quick-pills" role="toolbar" aria-label="快捷演示操作">
+              <button type="button" class="quick-pill" data-quick="search">搜「首页」</button>
+              <button type="button" class="quick-pill" data-quick="ai">点 AI 聚合</button>
+              <button type="button" class="quick-pill" data-quick="pin">体验置顶</button>
+              <button type="button" class="quick-pill" data-quick="accent">换主题色</button>
+              <button type="button" class="quick-pill quick-pill-ghost" data-quick="reset">重置</button>
+            </div>
+            <p class="sim-drag-tip">
+              <svg
+                class="sim-drag-tip-icon"
+                viewBox="0 0 16 16"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.45"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3.75 5.75 1.5 8l2.25 2.25" />
+                <rect x="6" y="4.5" width="4" height="7" rx="1.3" />
+                <path d="M12.25 5.75 14.5 8l-2.25 2.25" />
+              </svg>
+              <span>拖动标签行到左右边缘可置顶</span>
+            </p>
+          </div>
+
+          <div class="sim-backdrop reveal" id="sim-backdrop">
+            <div class="sim-stage" id="sim-stage">
+              <!-- 三槽置顶 Dock：桌面侧边三幕剧浮现，窄屏横排于面板上方 -->
+              <aside
+                class="sim-pinned-dock"
+                id="sim-pinned-dock"
+                data-side="right"
+                aria-label="置顶标签槽（最多 3 个）"
+              >
+                <div class="dock-head">
+                  <span class="dock-title">置顶常驻</span>
+                  <span class="dock-count" id="dock-count">0/3</span>
+                </div>
+                <div class="dock-slots" id="dock-slots"></div>
+              </aside>
+
+              <!-- YesSir 1.5.8 液态玻璃主面板 -->
+              <div
+                class="sim-panel"
+                id="sim-panel"
+                role="region"
+                aria-label="YesSir 切换面板"
+              >
+                <div class="sim-edge-glow sim-edge-glow-left" aria-hidden="true"></div>
+                <div class="sim-edge-glow sim-edge-glow-right" aria-hidden="true"></div>
+
+                <!-- 顶栏 -->
+                <div class="sim-topbar">
+                  <button
+                    type="button"
+                    class="sim-brand-btn"
+                    id="sim-logo-btn"
+                    aria-label="YesSir 面板图标"
+                    title="点一下试试"
+                  >
+                    <img
+                      src="/project/yessir/assets/yessir-logo.png"
+                      width="28"
+                      height="28"
+                      alt=""
+                      class="sim-brand-img"
+                      draggable="false"
+                    />
+                  </button>
+
+                  <div class="sim-top-actions">
+                    <button
+                      type="button"
+                      class="sim-ai-btn"
+                      id="sim-ai-btn"
+                      aria-pressed="false"
+                    >
+                      <svg class="sim-ico" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+                        <path d="M6.04 5.1a.75.75 0 0 1 1.48 0A2.92 2.92 0 0 0 10.9 8.48a.75.75 0 0 1 0 1.48 2.92 2.92 0 0 0-3.38 3.38.75.75 0 0 1-1.48 0A2.92 2.92 0 0 0 2.66 9.96a.75.75 0 0 1 0-1.48A2.92 2.92 0 0 0 6.04 5.1Z" fill="currentColor" opacity="0.72" />
+                        <path d="M11.25 2.48a.5.5 0 0 1 1 0A1.31 1.31 0 0 0 13.52 3.75a.5.5 0 0 1 0 1 1.31 1.31 0 0 0-1.27 1.27.5.5 0 0 1-1 0A1.31 1.31 0 0 0 9.98 4.75a.5.5 0 0 1 0-1 1.31 1.31 0 0 0 1.27-1.27Z" fill="currentColor" />
+                      </svg>
+                      <span id="sim-ai-btn-label">AI 聚合</span>
+                    </button>
+
+                    <div class="sim-tool-pill">
+                      <button
+                        type="button"
+                        class="sim-icon-btn"
+                        id="sim-undo-btn"
+                        aria-label="后悔药：恢复最近关闭的标签页"
+                        title="后悔药（恢复最近关闭）"
+                      >
+                        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                          <path d="M5 12.6h3.6a4.1 4.1 0 1 0 0-8.2H5.6" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity="0.72" />
+                          <path d="M5.6 2.3 2.5 4.4l3.1 2.1Z" fill="currentColor" />
+                        </svg>
+                        <span class="sim-undo-badge" id="sim-undo-badge">3</span>
+                      </button>
+                      <span class="sim-pill-divider" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="sim-icon-btn"
+                        id="sim-settings-btn"
+                        aria-label="打开外观与主题色设置"
+                        aria-expanded="false"
+                        aria-controls="sim-settings-menu"
+                        title="外观与主题色"
+                      >
+                        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                          <circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.7" />
+                          <circle cx="8" cy="8" r="2.1" fill="currentColor" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- 设置下拉菜单 -->
+                  <div
+                    class="sim-settings-menu"
+                    id="sim-settings-menu"
+                    role="dialog"
+                    aria-label="外观与主题色设置"
+                    hidden
+                  >
+                    <div class="menu-block">
+                      <div class="menu-label">外观</div>
+                      <div class="menu-theme-seg" role="radiogroup" aria-label="面板外观模式" id="menu-theme-seg"></div>
+                    </div>
+                    <div class="menu-block">
+                      <div class="menu-head">
+                        <span class="menu-label">主题色</span>
+                        <span class="menu-value" id="menu-accent-name">钴蓝</span>
+                      </div>
+                      <div class="menu-accent-dots" role="radiogroup" aria-label="面板主题色" id="menu-accent-dots"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 搜索行 -->
+                <div class="sim-search-row" id="sim-search-row">
+                  <svg class="sim-search-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                    <circle cx="7" cy="7" r="4.8" fill="currentColor" opacity="0.24" />
+                    <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.4" />
+                    <path d="M10.8 10.8 14 14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                  </svg>
+                  <input
+                    id="demo-search-input"
+                    class="sim-search-input"
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="搜索标题、URL 或域名..."
+                    aria-label="搜索标签页"
+                  />
+                  <button
+                    type="button"
+                    class="sim-clear-btn"
+                    id="sim-clear-btn"
+                    aria-label="清空搜索词"
+                    hidden
+                  >
+                    ×
+                  </button>
+                  <button
+                    type="button"
+                    class="sim-mode-hint"
+                    id="sim-web-toggle"
+                    aria-pressed="false"
+                    title="按 Tab 或点击切换网页搜索模式"
+                  >
+                    <span>按</span>
+                    <kbd class="sim-kbd">Tab</kbd>
+                    <span>切换</span>
+                    <span class="sim-mode-badge" id="sim-mode-badge">网页搜索</span>
+                    <span>模式</span>
+                  </button>
+                </div>
+
+                <!-- AI 分类筛选 Pill 栏 -->
+                <div
+                  class="sim-category-bar"
+                  id="sim-category-bar"
+                  role="tablist"
+                  aria-label="AI 分组筛选"
+                  hidden
+                ></div>
+
+                <!-- 标签列表 -->
+                <div
+                  class="sim-list"
+                  id="sim-list"
+                  role="listbox"
+                  aria-label="标签页列表"
+                ></div>
+
+                <!-- 底栏 -->
+                <div class="sim-footer">
+                  <div class="sim-prev-wrap">
+                    <span class="sim-prev-label">上一个标签页：</span>
+                    <button
+                      type="button"
+                      class="sim-prev-item"
+                      id="sim-prev-item"
+                      aria-label="切回上一个标签页"
+                    ></button>
+                  </div>
+                  <button
+                    type="button"
+                    class="sim-switch-last-btn"
+                    id="sim-switch-last-btn"
+                    aria-label="按快捷键切回上一个标签页"
+                  >
+                    <kbd class="sim-kbd" id="sim-last-mod">Command</kbd>
+                    <span>+</span>
+                    <kbd class="sim-kbd">E</kbd>
+                    <span class="sim-switch-text">快速切回</span>
+                  </button>
+                </div>
+
+                <!-- Toast -->
+                <div class="sim-toast" id="sim-toast" role="status" aria-live="polite" hidden></div>
+              </div>
+            </div>
+
+            <!-- 舞台下方实时外观控制条（与设置菜单双向同步） -->
+            <div class="stage-controls" aria-label="实时外观与主题色预览">
+              <div class="stage-control-group">
+                <span class="stage-control-label">外观</span>
+                <div class="stage-theme-seg" role="radiogroup" aria-label="切换外观模式" id="stage-theme-seg"></div>
+              </div>
+              <div class="stage-control-divider" aria-hidden="true"></div>
+              <div class="stage-control-group">
+                <span class="stage-control-label">主题色</span>
+                <div class="stage-accent-dots" role="radiogroup" aria-label="切换主题色" id="stage-accent-dots"></div>
+                <span class="stage-accent-name" id="stage-accent-name">钴蓝</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 实机能力展示：克制图文 + 细线列表 -->
+        <section class="editorial-section" id="features" aria-labelledby="features-heading">
+          <div class="section-head reveal">
+            <span class="eyebrow">真实界面 · V1.5.8</span>
+            <h2 class="section-title" id="features-heading">少折腾标签栏，多留点注意力。</h2>
+          </div>
+
+          <article class="feature-spread reveal">
+            <div class="feature-text">
+              <span class="feature-index">01</span>
+              <h3>跨窗口秒搜，只记得两个字也够</h3>
+              <p>
+                打开面板输入「首页」，发布清单、交互稿、设计规范和代码改动会一起列出来。按
+                <kbd class="inline-kbd">↑</kbd> <kbd class="inline-kbd">↓</kbd> 选择，<kbd class="inline-kbd">Enter</kbd>
+                切换；按 <kbd class="inline-kbd">Tab</kbd> 就能直接发起网页搜索。
+              </p>
+            </div>
+            <figure class="feature-media">
+              <img
+                src="/project/yessir/assets/shot-search.png"
+                width="1400"
+                height="1120"
+                alt="YesSir 1.5.8 深色面板中搜索「首页」，结果显示跨飞书、Figma 和 GitHub 的四个标签页"
+                loading="lazy"
+              />
+            </figure>
+          </article>
+
+          <article class="feature-spread feature-spread-reverse reveal">
+            <figure class="feature-media">
+              <img
+                src="/project/yessir/assets/shot-rules.png"
+                width="1400"
+                height="1120"
+                alt="YesSir 1.5.8 新建自定义分组规则界面，设置产品设计、开发进度和用户研究分组"
+                loading="lazy"
+              />
+            </figure>
+            <div class="feature-text">
+              <span class="feature-index">02</span>
+              <h3>把不同网站的页面，按你的习惯聚成一组</h3>
+              <p>
+                点右上角「AI 聚合」，YesSir 会按主题整理成 Chrome 标签组。在自定义分组规则里，既能用几句话描述分法，也能精细指定匹配条件、组名颜色和生效时段。
+              </p>
+            </div>
+          </article>
+
+          <div class="detail-grid reveal" id="feature-details"></div>
+        </section>
+
+        <!-- 使用指南 -->
+        <section class="guide-section" id="guide" aria-labelledby="guide-heading">
+          <div class="guide-head reveal">
+            <div>
+              <span class="eyebrow">使用指南</span>
+              <h2 class="section-title" id="guide-heading">顺手的几个动作，用两天就记牢。</h2>
+            </div>
+            <div class="platform-toggle" role="tablist" aria-label="选择操作系统按键">
+              <button type="button" class="platform-btn is-active" role="tab" aria-selected="true" data-platform="mac">
+                macOS
+              </button>
+              <button type="button" class="platform-btn" role="tab" aria-selected="false" data-platform="win">
+                Windows / Linux
+              </button>
+            </div>
+          </div>
+
+          <div class="shortcut-list reveal" id="shortcut-list"></div>
+
+          <p class="guide-footnote reveal">
+            也可以直接点击 Chrome 工具栏里的 YesSir 图标打开面板。点右上角齿轮，可调整修饰键、中英文界面、四档外观和 6 款主题色。
+          </p>
+        </section>
+
+        <!-- 下载与安装 -->
+        <section class="install-section" id="install" aria-labelledby="install-heading">
+          <div class="install-layout reveal">
+            <div class="install-lead">
+              <span class="eyebrow">下载与安装</span>
+              <h2 class="section-title" id="install-heading">安装 YesSir 1.5.8</h2>
+              <p class="install-desc">
+                1.5.8 最新源码包已放在 GitHub <code>dev</code> 分支，解压即可在 Chrome 本地加载。如果更习惯一键安装，也可以前往 Chrome 应用商店。
+              </p>
+              <div class="install-actions">
+                <a
+                  href="https://github.com/xujianjun95/YesSir/archive/0aeb1f40e9b0bd1077c48578c91fcc0abf57ec7b.zip"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-primary"
+                  id="download-zip-btn"
+                >
+                  <span>下载 1.5.8 源码包 (.zip)</span>
+                  <span aria-hidden="true">↓</span>
+                </a>
+                <a
+                  href="https://chromewebstore.google.com/detail/%E6%A0%87%E7%AD%BE%E9%A1%B5ai%E8%87%AA%E5%8A%A8%E5%88%86%E7%BB%84%E8%B7%A8%E7%AA%97%E5%8F%A3%E7%AE%A1%E7%90%86%E5%BF%AB%E9%80%9F%E5%88%87%E6%8D%A2%E5%8F%8C%E5%87%BB%E5%85%B3%E9%97%AD%E6%99%BA%E8%83%BD%E8%AF%AD/ggdplmigmgopdecjadbgakofifnonacb"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="link-secondary"
+                >
+                  <span>Chrome 应用商店</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+              <p class="install-caveat">
+                提示：仓库 <code>main</code> 分支扩展仍为 1.5.5，1.5.8 源码位于 <code>dev</code> 分支；访问 GitHub 或 Chrome 应用商店需相应网络环境。
+              </p>
+            </div>
+
+            <ol class="install-steps">
+              <li>
+                <span class="step-num">1</span>
+                <div>
+                  <strong>下载并解压源码包</strong>
+                  <p>解压到准备长期保留的本地文件夹，避免移动或删除导致扩展失效。</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">2</span>
+                <div>
+                  <strong>打开扩展管理页并开启开发者模式</strong>
+                  <p class="step-copy-line">
+                    在地址栏输入 <code>chrome://extensions</code>，打开右上角的「开发者模式」。
+                    <button type="button" class="copy-inline-btn" id="copy-ext-url-btn">复制地址</button>
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">3</span>
+                <div>
+                  <strong>加载已解压的扩展程序</strong>
+                  <p>点击左上角按钮，选择直接包含 <code>manifest.json</code> 的那一层文件夹。</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">4</span>
+                <div>
+                  <strong>刷新普通网页即可体验</strong>
+                  <p>安装前已打开的网页需刷新一次；Chrome 设置页等系统受限页面无法弹出面板。</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- 更新日志 -->
+        <section class="changelog-section" id="changelog" aria-labelledby="changelog-heading">
+          <div class="section-head reveal">
+            <span class="eyebrow">更新日志</span>
+            <h2 class="section-title" id="changelog-heading">每一次更新，都让你少点几次鼠标。</h2>
+          </div>
+
+          <div class="timeline reveal" id="changelog-list"></div>
+
+          <div class="changelog-more reveal">
+            <button
+              type="button"
+              class="btn-outline changelog-toggle-btn"
+              id="changelog-toggle"
+              aria-expanded="false"
+              aria-controls="changelog-extra"
+            >
+              <span class="changelog-toggle-label">展开更早版本（V1.5.5 – V1.5.0）</span>
+              <svg
+                class="changelog-toggle-chevron"
+                viewBox="0 0 16 16"
+                width="14"
+                height="14"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3.75 6.25 8 10.5l4.25-4.25"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- 隐私与联网说明 -->
+        <section class="privacy-section" id="privacy" aria-labelledby="privacy-heading">
+          <div class="section-head reveal">
+            <span class="eyebrow">隐私与联网</span>
+            <h2 class="section-title" id="privacy-heading">只碰该碰的信息，去哪儿都说清楚。</h2>
+          </div>
+
+          <div class="privacy-pillars reveal">
+            <div class="privacy-item">
+              <h3>核心数据留在本地</h3>
+              <p>快捷键、外观主题、AI 缓存及自填的 DeepSeek API Key 仅保存在你的浏览器本地存储。</p>
+            </div>
+            <div class="privacy-item">
+              <h3>AI 与网页搜索说明</h3>
+              <p>使用 AI 分组或搜索时，仅发送标题、网址与域名给 YesSir 中转或你自备的 DeepSeek；网页搜索会把关键词发给 Google 获取建议。</p>
+            </div>
+            <div class="privacy-item">
+              <h3>基础匿名统计</h3>
+              <p>仅上报随机设备标识、版本号与功能次数用于改进体验，不读取网页正文、密码或聊天记录。</p>
+            </div>
+          </div>
+
+          <details class="privacy-details reveal" id="privacy-details">
+            <summary>查看完整权限声明与联系邮箱</summary>
+            <div class="permission-list" id="permission-list"></div>
+            <p class="privacy-contact">
+              对隐私或权限有任何疑问，欢迎联系：
+              <a href="mailto:xujianjun1995@gmail.com">xujianjun1995@gmail.com</a>
+            </p>
+          </details>
+        </section>
+      </main>
+
+      <!-- 页脚 -->
+      <footer class="site-footer">
+        <div class="footer-rule" aria-hidden="true"></div>
+        <div class="footer-inner">
+          <a href="#top" class="footer-brand">
+            <img src="/project/yessir/assets/yessir-logo.png" width="28" height="28" alt="" />
+            <span>YesSir</span>
+            <span class="footer-version">V1.5.8</span>
+          </a>
+
+          <div class="footer-links">
+            <a href="#demo">交互演示</a>
+            <a href="#guide">使用指南</a>
+            <a href="#install">下载与安装</a>
+            <a href="#changelog">更新日志</a>
+            <a href="#privacy">隐私</a>
+            <a href="https://github.com/xujianjun95/YesSir" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <a href="/">PMTools 主页</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- 拖拽置顶时的跟随浮卡 -->
+    <div class="drag-ghost" id="drag-ghost" hidden aria-hidden="true"></div>
+
+    <script type="module" src="/project/yessir/app.js"></script>
+  </body>
+</html>

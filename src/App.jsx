@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import MainLayout from './components/layout/MainLayout'
 import HomePage from './pages/Home/index.jsx'
@@ -15,9 +15,17 @@ const BackgroundPage = lazy(() => import('./pages/Background/Background.jsx'))
 const MarketDashboardPage = lazy(() => import('./pages/MarketDashboard/index.jsx'))
 const FuturePage = lazy(() => import('./pages/FuturePage/index.jsx'))
 
+function YesSirStaticRedirect() {
+  useEffect(() => {
+    window.location.replace(`/project/yessir/${window.location.search}${window.location.hash}`)
+  }, [])
+  return null
+}
+
 function App() {
   return (
     <Routes>
+      <Route path="/project/yessir" element={<YesSirStaticRedirect />} />
       <Route element={<MainLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/about" element={<ProfilePage />} />
