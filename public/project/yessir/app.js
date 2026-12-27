@@ -29,9 +29,10 @@ function getSavedSiteTheme() {
 }
 
 const initialSavedSiteTheme = getSavedSiteTheme();
+const initialSiteTheme = initialSavedSiteTheme || (systemDarkQuery.matches ? 'dark' : 'light');
 
 const state = {
-  siteTheme: initialSavedSiteTheme || (systemDarkQuery.matches ? 'dark' : 'light'),
+  siteTheme: initialSiteTheme,
   siteThemeManual: initialSavedSiteTheme !== null,
   query: '',
   webSearchMode: false,
@@ -43,7 +44,8 @@ const state = {
   historyStack: ['tab-1', 'tab-2'],
   pinnedSlots: [null, null, null],
   pinnedSide: 'right',
-  themeMode: 'auto',
+  themeMode: initialSiteTheme,
+  themeModeManual: false,
   accent: 'blue',
   settingsOpen: false,
   isGrouping: false,
@@ -59,6 +61,7 @@ let activeRippleAnimation = null;
 let themeTransitionToken = 0;
 let pendingSiteTheme = state.siteTheme;
 let dragSession = null;
+let pinnedDragJustEnded = false;
 
 // ─── 工具函数 ──────────────────────────────────────────────
 function escapeHtml(str) {
@@ -121,11 +124,7 @@ function getSelectableItems() {
 }
 
 function resolveTheme(mode) {
-  if (mode === 'dark') return 'dark';
-  if (mode === 'light') return 'light';
-  if (mode === 'system') return systemDarkQuery.matches ? 'dark' : 'light';
-  // 自动模式：联动当前整站明暗状态
-  return state.siteTheme;
+  return mode === 'dark' ? 'dark' : 'light';
 }
 
 function syncSiteThemeToggleButton() {
@@ -196,6 +195,9 @@ function commitSiteTheme(next, { persist = false } = {}) {
   }
 
   syncSiteThemeToggleButton();
+  if (!state.themeModeManual) {
+    state.themeMode = next;
+  }
   applyThemeAndAccent({ immediate: true });
 }
 
@@ -433,10 +435,9 @@ function renderThemeAndAccentControls() {
     ).join('');
     host.querySelectorAll('.theme-seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.themeMode = btn.dataset.themeMode;
+        state.themeMode = btn.dataset.themeMode === 'dark' ? 'dark' : 'light';
+        state.themeModeManual = true;
         applyThemeAndAccent({ immediate: false });
-        const modeObj = THEME_MODES.find((m) => m.key === state.themeMode);
-        showToast(`外观已切至「${modeObj.label}」`);
       });
     });
     ensureSegmentedControl(host, '.theme-seg-btn[aria-checked="true"]');
@@ -452,8 +453,6 @@ function renderThemeAndAccentControls() {
       btn.addEventListener('click', () => {
         state.accent = btn.dataset.accentKey;
         applyThemeAndAccent({ immediate: true });
-        const preset = ACCENT_PRESETS.find((p) => p.key === state.accent);
-        showToast(`主题色已切换为「${preset.label}」`);
       });
     });
   });
@@ -461,41 +460,214 @@ function renderThemeAndAccentControls() {
   applyThemeAndAccent({ immediate: true });
 }
 
-// ─── 置顶 Dock 渲染与显隐 ──────────────────────────────────
+// ─── 置顶 Dock 渲染、显隐与小窗拖拽 ──────────────────────────
+function buildPinIconSvg(slotIdx) {
+  const maskId = `ys-d-pin-gap-${slotIdx}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" style="display:block;flex-shrink:0;"><defs><mask id="${maskId}" maskUnits="userSpaceOnUse" x="-2" y="-2" width="20" height="20"><rect x="-2" y="-2" width="20" height="20" fill="#fff"/><g><path d="M9.765 2.398C10.046 2.118 10.296 1.868 10.607 1.868C10.918 1.868 11.168 2.118 11.448 2.398L13.552 4.502C13.832 4.782 14.082 5.032 14.082 5.343C14.082 5.654 13.832 5.904 13.552 6.184L13.551 6.185C13.271 6.465 13.021 6.715 12.71 6.715C12.399 6.715 12.149 6.465 11.869 6.185L9.345 8.709L10.186 9.551C10.467 9.832 10.717 10.081 10.717 10.392C10.717 10.703 10.467 10.952 10.186 11.233C9.906 11.514 9.656 11.764 9.345 11.764C9.034 11.764 8.784 11.514 8.503 11.233L4.717 7.447C4.436 7.166 4.186 6.916 4.186 6.605C4.186 6.294 4.436 6.044 4.717 5.764C4.998 5.483 5.247 5.233 5.558 5.233C5.869 5.233 6.118 5.483 6.399 5.764L7.241 6.605L9.765 4.081C9.485 3.801 9.235 3.551 9.235 3.24C9.235 2.929 9.485 2.679 9.765 2.399Z" fill="#000" stroke="#000" stroke-width="1.846" stroke-linejoin="round"/></g></mask></defs><g transform="translate(8 8) scale(1.083) translate(-8 -8)"><g mask="url(#${maskId})"><path d="M5.331 10.619L2.739 13.211" fill="none" stroke="var(--ys-ico-pin)" stroke-width="1.385" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M9.765 2.398C10.046 2.118 10.296 1.868 10.607 1.868C10.918 1.868 11.168 2.118 11.448 2.398L13.552 4.502C13.832 4.782 14.082 5.032 14.082 5.343C14.082 5.654 13.832 5.904 13.552 6.184L13.551 6.185C13.271 6.465 13.021 6.715 12.71 6.715C12.399 6.715 12.149 6.465 11.869 6.185L9.345 8.709L10.186 9.551C10.467 9.832 10.717 10.081 10.717 10.392C10.717 10.703 10.467 10.952 10.186 11.233C9.906 11.514 9.656 11.764 9.345 11.764C9.034 11.764 8.784 11.514 8.503 11.233L4.717 7.447C4.436 7.166 4.186 6.916 4.186 6.605C4.186 6.294 4.436 6.044 4.717 5.764C4.998 5.483 5.247 5.233 5.558 5.233C5.869 5.233 6.118 5.483 6.399 5.764L7.241 6.605L9.765 4.081C9.485 3.801 9.235 3.551 9.235 3.24C9.235 2.929 9.485 2.679 9.765 2.399Z" fill="var(--ys-ico-pin-soft)"/></g></svg>`;
+}
+
+function staggerSlotsIn() {
+  if (isReducedMotion() || window.innerWidth <= 980) return;
+  const host = document.getElementById('dock-slots');
+  if (!host) return;
+  Array.from(host.children).forEach((wrap, i) => {
+    const delay = 30 + i * 20;
+    wrap.style.transition = 'none';
+    wrap.style.transform = 'translateY(6px)';
+    wrap.getBoundingClientRect();
+    wrap.style.transition = `transform 220ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms`;
+    wrap.style.transform = 'translateY(0)';
+    setTimeout(() => {
+      if (wrap.isConnected && wrap.style.transform === 'translateY(0)') {
+        wrap.style.transition = '';
+        wrap.style.transform = '';
+      }
+    }, delay + 260);
+  });
+}
+
 function syncDockVisibility(forceOpen = false) {
   const stage = document.getElementById('sim-stage');
   const dock = document.getElementById('sim-pinned-dock');
   if (!stage || !dock) return;
+  const wasOpen = stage.classList.contains('has-dock-open');
+  const prevSide = dock.dataset.side;
   const hasPinned = state.pinnedSlots.some(Boolean);
   const open = forceOpen || hasPinned;
   stage.classList.toggle('has-dock-open', open);
   stage.dataset.dockSide = state.pinnedSide;
   dock.dataset.side = state.pinnedSide;
+  if (open && (!wasOpen || prevSide !== state.pinnedSide)) {
+    staggerSlotsIn();
+  }
+}
+
+function bindPinnedSlotDrag(slotEl, sourceIdx, slot) {
+  slotEl.addEventListener('pointerdown', (startEvent) => {
+    if (startEvent.button !== 0 || !finePointerQuery.matches) return;
+    if (startEvent.target.closest('.dock-slot-remove')) return;
+
+    const ghost = document.getElementById('drag-ghost');
+    const startX = startEvent.clientX;
+    const startY = startEvent.clientY;
+    let moved = false;
+
+    const getHitSlotIndex = (x, y) => {
+      const wraps = document.querySelectorAll('.dock-slot-wrap');
+      for (const wrap of wraps) {
+        const r = wrap.getBoundingClientRect();
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+          return Number(wrap.dataset.slotIndex);
+        }
+      }
+      return -1;
+    };
+
+    const onMove = (e) => {
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) < 8) return;
+      if (!moved) {
+        moved = true;
+        slotEl.classList.add('is-source-dragging');
+        if (ghost) {
+          ghost.innerHTML = `<span class="site-badge" style="--badge-bg:${slot.badgeBg};width:20px;height:20px;font-size:11px">${slot.badge}</span><span>${escapeHtml(slot.title)}</span>`;
+          ghost.hidden = false;
+        }
+      }
+      if (ghost) {
+        ghost.style.transform = `translate(${e.clientX + 14}px, ${e.clientY - 18}px) rotate(-1.5deg) scale(1.04)`;
+      }
+      const hitIdx = getHitSlotIndex(e.clientX, e.clientY);
+      document.querySelectorAll('.dock-slot-wrap').forEach((wrap) => {
+        wrap.classList.toggle('is-drop-target', Number(wrap.dataset.slotIndex) === hitIdx && hitIdx !== sourceIdx);
+      });
+    };
+
+    const onUp = (e) => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      slotEl.classList.remove('is-source-dragging');
+      if (ghost) {
+        ghost.hidden = true;
+        ghost.style.transform = '';
+      }
+
+      document.querySelectorAll('.dock-slot-wrap').forEach((wrap) => {
+        wrap.classList.remove('is-drop-target');
+      });
+
+      if (!moved) return;
+      pinnedDragJustEnded = true;
+      setTimeout(() => {
+        pinnedDragJustEnded = false;
+      }, 0);
+
+      const targetIdx = getHitSlotIndex(e.clientX, e.clientY);
+      if (targetIdx !== -1 && targetIdx !== sourceIdx) {
+        const host = document.getElementById('dock-slots');
+        const oldRects = host ? Array.from(host.children).map((w) => w.getBoundingClientRect()) : [];
+
+        const targetData = state.pinnedSlots[targetIdx] || null;
+        state.pinnedSlots[sourceIdx] = targetData;
+        state.pinnedSlots[targetIdx] = slot;
+        renderDock();
+        renderList();
+
+        const newHost = document.getElementById('dock-slots');
+        if (newHost) {
+          const newWraps = Array.from(newHost.children);
+          const flashWrap = newWraps[targetIdx];
+          if (flashWrap) {
+            flashWrap.classList.add('is-flash');
+            setTimeout(() => flashWrap.classList.remove('is-flash'), 260);
+          }
+          if (!isReducedMotion() && oldRects.length === newWraps.length) {
+            newWraps.forEach((w, i) => {
+              const nr = w.getBoundingClientRect();
+              const dx = oldRects[i].left - nr.left;
+              const dy = oldRects[i].top - nr.top;
+              if (dx === 0 && dy === 0) return;
+              w.style.transition = 'none';
+              w.style.transform = `translate(${dx}px, ${dy}px) scale(0.98)`;
+              w.getBoundingClientRect();
+              requestAnimationFrame(() => {
+                w.style.transition = 'transform 300ms cubic-bezier(0.16, 1, 0.3, 1)';
+                w.style.transform = '';
+              });
+            });
+          }
+        }
+      } else if (targetIdx === -1) {
+        state.pinnedSlots[sourceIdx] = null;
+        renderDock();
+        renderList();
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  });
 }
 
 function renderDock() {
   const host = document.getElementById('dock-slots');
-  const countEl = document.getElementById('dock-count');
-  if (!host || !countEl) return;
-
-  const filledCount = state.pinnedSlots.filter(Boolean).length;
-  countEl.textContent = `${filledCount}/3`;
+  if (!host) return;
 
   host.innerHTML = state.pinnedSlots
     .map((slot, idx) => {
       if (!slot) {
-        return `<div class="dock-slot" data-slot-index="${idx}"><span class="dock-slot-empty">拖入或点击置顶 · 槽 ${idx + 1}</span></div>`;
+        return `
+          <div class="dock-slot-wrap" data-slot-index="${idx}">
+            <div class="dock-slot is-empty">
+              <div class="dock-empty-pin">${buildPinIconSvg(idx)}</div>
+              <div class="dock-empty-hint">拖入置顶</div>
+              <div class="dock-slot-num" aria-hidden="true">${idx + 1}</div>
+            </div>
+            <div class="dock-slot-outline" aria-hidden="true"></div>
+          </div>
+        `;
       }
+      const tagHtml = slot.tag ? `<div class="dock-win-tag">${escapeHtml(slot.tag)}</div>` : '';
       return `
-        <div class="dock-slot is-filled" data-slot-index="${idx}">
-          <button type="button" class="dock-slot-main" data-dock-open="${slot.id}" aria-label="切换到已置顶：${escapeHtml(slot.title)}">
-            <span class="site-badge" style="--badge-bg:${slot.badgeBg}" aria-hidden="true">${slot.badge}</span>
-            <span class="dock-slot-text">
-              <span class="dock-slot-title">${escapeHtml(slot.title)}</span>
-              <span class="dock-slot-site">${escapeHtml(slot.site)}</span>
-            </span>
-          </button>
-          <button type="button" class="dock-slot-remove" data-dock-remove="${idx}" aria-label="取消置顶：${escapeHtml(slot.title)}">×</button>
+        <div class="dock-slot-wrap is-filled" data-slot-index="${idx}">
+          <div class="dock-slot is-filled">
+            <button
+              type="button"
+              class="dock-slot-open"
+              data-dock-open="${slot.id}"
+              aria-label="切换到已置顶：${escapeHtml(slot.title)}"
+            >
+              <div class="dock-win-bar" aria-hidden="true">
+                <div class="dock-win-dots">
+                  <span class="dock-win-dot is-red"></span>
+                  <span class="dock-win-dot is-yellow"></span>
+                  <span class="dock-win-dot is-green"></span>
+                </div>
+                <span class="dock-win-site">${escapeHtml(slot.site)}</span>
+              </div>
+              <div class="dock-win-body">
+                <div class="dock-win-fav" aria-hidden="true">
+                  <span class="dock-win-fav-badge" style="--badge-bg:${slot.badgeBg}">${escapeHtml(slot.badge)}</span>
+                </div>
+                <div class="dock-win-text">
+                  <div class="dock-win-title">${escapeHtml(slot.title)}</div>
+                  ${tagHtml}
+                </div>
+              </div>
+            </button>
+            <div class="dock-slot-num" aria-hidden="true">${idx + 1}</div>
+            <button
+              type="button"
+              class="dock-slot-remove"
+              data-dock-remove="${idx}"
+              aria-label="取消置顶：${escapeHtml(slot.title)}"
+              title="取消置顶"
+            >×</button>
+          </div>
+          <div class="dock-slot-outline" aria-hidden="true"></div>
         </div>
       `;
     })
@@ -503,20 +675,26 @@ function renderDock() {
 
   host.querySelectorAll('[data-dock-open]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (pinnedDragJustEnded) return;
       activateTab(btn.dataset.dockOpen);
     });
   });
 
   host.querySelectorAll('[data-dock-remove]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       const idx = Number(btn.dataset.dockRemove);
-      const removed = state.pinnedSlots[idx];
       state.pinnedSlots[idx] = null;
       renderDock();
       renderList();
-      syncDockVisibility();
-      if (removed) showToast(`已取消置顶「${removed.title}」`);
     });
+  });
+
+  host.querySelectorAll('.dock-slot.is-filled').forEach((slotEl) => {
+    const wrap = slotEl.closest('.dock-slot-wrap');
+    const idx = Number(wrap?.dataset.slotIndex ?? -1);
+    const slot = state.pinnedSlots[idx];
+    if (slot) bindPinnedSlotDrag(slotEl, idx, slot);
   });
 
   syncDockVisibility();
@@ -532,7 +710,6 @@ function pinTab(tabId, preferredSlotIndex = -1, side = state.pinnedSide) {
     state.pinnedSlots[existing] = null;
     renderDock();
     renderList();
-    showToast(`已取消置顶「${tab.title}」`);
     return;
   }
 
@@ -546,7 +723,6 @@ function pinTab(tabId, preferredSlotIndex = -1, side = state.pinnedSide) {
   state.pinnedSlots[targetIdx] = { ...tab };
   renderDock();
   renderList();
-  showToast(`已置顶「${tab.title}」`);
 }
 
 // ─── AI 分类栏渲染 ─────────────────────────────────────────
@@ -899,7 +1075,6 @@ function closeDemoTab(tabId) {
   renderDock();
   renderCategoryBar();
   renderList({ animateFlip: true });
-  showToast(`已关闭「${removed.title}」，点右上角 ↶ 可找回`);
 }
 
 function restoreLastClosed() {
@@ -916,7 +1091,6 @@ function restoreLastClosed() {
   state.selectedIndex = 0;
   renderCategoryBar();
   renderList({ animateFlip: true });
-  showToast(`后悔药已找回「${restored.title}」`);
 }
 
 function toggleAiGrouping() {
@@ -928,7 +1102,6 @@ function toggleAiGrouping() {
     state.selectedIndex = 0;
     renderCategoryBar();
     renderList({ animateFlip: true });
-    showToast('已切换回按网站分组视图');
     return;
   }
 
@@ -943,7 +1116,6 @@ function toggleAiGrouping() {
     state.selectedIndex = 0;
     renderCategoryBar();
     renderList({ animateFlip: true });
-    showToast('AI 已按项目整理为 3 个标签组');
   }, delay);
 }
 
@@ -989,7 +1161,7 @@ function startRowDrag(startEvent, tabId, rowEl) {
       syncDockVisibility(true);
     }
 
-    document.querySelectorAll('.dock-slot').forEach((slotEl) => {
+    document.querySelectorAll('.dock-slot-wrap').forEach((slotEl) => {
       const sr = slotEl.getBoundingClientRect();
       const hit = e.clientX >= sr.left && e.clientX <= sr.right && e.clientY >= sr.top && e.clientY <= sr.bottom;
       slotEl.classList.toggle('is-drop-target', hit);
@@ -1005,7 +1177,7 @@ function startRowDrag(startEvent, tabId, rowEl) {
 
     const wasMoved = dragSession && dragSession.moved;
     let droppedSlot = -1;
-    document.querySelectorAll('.dock-slot').forEach((slotEl) => {
+    document.querySelectorAll('.dock-slot-wrap').forEach((slotEl) => {
       if (slotEl.classList.contains('is-drop-target')) {
         droppedSlot = Number(slotEl.dataset.slotIndex);
       }
@@ -1050,7 +1222,8 @@ function resetDemo() {
   state.historyStack = ['tab-1', 'tab-2'];
   state.pinnedSlots = [null, null, null];
   state.pinnedSide = 'right';
-  state.themeMode = 'auto';
+  state.themeMode = state.siteTheme;
+  state.themeModeManual = false;
   state.accent = 'blue';
   state.settingsOpen = false;
   const input = document.getElementById('demo-search-input');
@@ -1060,7 +1233,6 @@ function resetDemo() {
   renderDock();
   renderCategoryBar();
   renderList({ animateFlip: true });
-  showToast('已恢复初始状态');
 }
 
 function toggleSettingsMenu(force) {
@@ -1130,24 +1302,132 @@ function renderFeatureDetails() {
   ).join('');
 }
 
+const guideKeyAnimState = new WeakMap();
+let lastShortcutsPlatform = null;
+
+function buildGuideKeyHtml(text) {
+  const safe = escapeHtml(text);
+  return `<kbd class="guide-key" data-key-text="${safe}"><span class="guide-key-text is-current">${safe}</span></kbd>`;
+}
+
+function buildShortcutKeysHtml(keys) {
+  return keys
+    .map((k, i) => `${i > 0 ? '<span aria-hidden="true">+</span>' : ''}${buildGuideKeyHtml(k)}`)
+    .join('');
+}
+
+function updateGuideKey(kbdEl, nextText, { immediate = false, direction = 1 } = {}) {
+  if (kbdEl.dataset.keyText === nextText) return;
+
+  const prevAnim = guideKeyAnimState.get(kbdEl);
+  if (prevAnim?.timer) clearTimeout(prevAnim.timer);
+  const token = (prevAnim?.token || 0) + 1;
+  guideKeyAnimState.set(kbdEl, { token, timer: null });
+
+  if (immediate || isReducedMotion()) {
+    kbdEl.querySelectorAll('.guide-key-text.is-exiting').forEach((el) => el.remove());
+    kbdEl.classList.remove('is-swapping');
+    kbdEl.style.width = '';
+    kbdEl.style.transition = '';
+    kbdEl.style.removeProperty('--key-dir');
+    let currentSpan = kbdEl.querySelector('.guide-key-text.is-current');
+    if (!currentSpan) {
+      currentSpan = document.createElement('span');
+      currentSpan.className = 'guide-key-text is-current';
+      kbdEl.appendChild(currentSpan);
+    }
+    currentSpan.classList.remove('is-entering');
+    currentSpan.textContent = nextText;
+    kbdEl.dataset.keyText = nextText;
+    return;
+  }
+
+  const fromWidth = kbdEl.getBoundingClientRect().width;
+  kbdEl.querySelectorAll('.guide-key-text.is-exiting').forEach((el) => el.remove());
+
+  const prevSpan = kbdEl.querySelector('.guide-key-text.is-current');
+  if (prevSpan) {
+    const prevOpacity = getComputedStyle(prevSpan).opacity;
+    prevSpan.classList.remove('is-current', 'is-entering');
+    prevSpan.classList.add('is-exiting');
+    prevSpan.setAttribute('aria-hidden', 'true');
+    prevSpan.style.setProperty('--exit-from-opacity', prevOpacity);
+  }
+
+  const nextSpan = document.createElement('span');
+  nextSpan.className = 'guide-key-text is-current is-entering';
+  nextSpan.textContent = nextText;
+  kbdEl.appendChild(nextSpan);
+
+  kbdEl.classList.remove('is-swapping');
+  kbdEl.style.transition = 'none';
+  kbdEl.style.width = 'auto';
+  const toWidth = kbdEl.getBoundingClientRect().width;
+
+  kbdEl.dataset.keyText = nextText;
+  kbdEl.style.setProperty('--key-dir', String(direction));
+
+  if (Math.abs(toWidth - fromWidth) >= 0.5) {
+    kbdEl.style.width = `${fromWidth}px`;
+    void kbdEl.offsetWidth;
+    kbdEl.style.transition = '';
+    kbdEl.classList.add('is-swapping');
+    kbdEl.style.width = `${toWidth}px`;
+  } else {
+    kbdEl.style.transition = '';
+    kbdEl.style.width = '';
+  }
+
+  const timer = setTimeout(() => {
+    const current = guideKeyAnimState.get(kbdEl);
+    if (!current || current.token !== token) return;
+    current.timer = null;
+    if (prevSpan && prevSpan.isConnected) prevSpan.remove();
+    kbdEl.querySelectorAll('.guide-key-text.is-exiting').forEach((el) => el.remove());
+    nextSpan.classList.remove('is-entering');
+    kbdEl.classList.remove('is-swapping');
+    kbdEl.style.width = '';
+  }, 340);
+
+  guideKeyAnimState.set(kbdEl, { token, timer });
+}
+
 function renderShortcuts({ immediate = false } = {}) {
   const host = document.getElementById('shortcut-list');
   if (!host) return;
-  host.innerHTML = SHORTCUTS.map((row) => {
-    const keys = state.platform === 'mac' ? row.mac : row.win;
-    const keysHtml = keys
-      .map((k, i) => `${i > 0 ? '<span aria-hidden="true">+</span>' : ''}<kbd class="guide-key">${escapeHtml(k)}</kbd>`)
-      .join('');
-    return `
-      <div class="shortcut-row">
-        <div>
-          <div class="shortcut-action">${escapeHtml(row.action)}</div>
-          <div class="shortcut-detail">${escapeHtml(row.detail)}</div>
+
+  if (host.children.length !== SHORTCUTS.length) {
+    host.innerHTML = SHORTCUTS.map((row) => {
+      const keys = state.platform === 'mac' ? row.mac : row.win;
+      return `
+        <div class="shortcut-row">
+          <div>
+            <div class="shortcut-action">${escapeHtml(row.action)}</div>
+            <div class="shortcut-detail">${escapeHtml(row.detail)}</div>
+          </div>
+          <div class="shortcut-keys">${buildShortcutKeysHtml(keys)}</div>
         </div>
-        <div class="shortcut-keys">${keysHtml}</div>
-      </div>
-    `;
-  }).join('');
+      `;
+    }).join('');
+    lastShortcutsPlatform = state.platform;
+  } else {
+    const direction = lastShortcutsPlatform === 'win' && state.platform === 'mac' ? -1 : 1;
+    Array.from(host.children).forEach((rowEl, rowIdx) => {
+      const row = SHORTCUTS[rowIdx];
+      const keys = state.platform === 'mac' ? row.mac : row.win;
+      const keysHost = rowEl.querySelector('.shortcut-keys');
+      if (!keysHost) return;
+      const kbdEls = keysHost.querySelectorAll('kbd.guide-key');
+      if (kbdEls.length !== keys.length) {
+        keysHost.innerHTML = buildShortcutKeysHtml(keys);
+        return;
+      }
+      keys.forEach((keyText, keyIdx) => {
+        updateGuideKey(kbdEls[keyIdx], keyText, { immediate, direction });
+      });
+    });
+    lastShortcutsPlatform = state.platform;
+  }
 
   document.querySelectorAll('.platform-btn').forEach((btn) => {
     const active = btn.dataset.platform === state.platform;
@@ -1766,7 +2046,6 @@ function bindEvents() {
         state.webSearchMode = false;
         if (state.viewMode === 'ai') {
           state.activeCategory = 'all';
-          showToast('AI 已按项目分组，点击上方标签筛选');
           renderCategoryBar();
           renderList({ animateFlip: true });
         } else {
@@ -1780,7 +2059,6 @@ function bindEvents() {
         const nextPreset = ACCENT_PRESETS[(curIdx + 1) % ACCENT_PRESETS.length];
         state.accent = nextPreset.key;
         applyThemeAndAccent();
-        showToast(`主题色已切换为「${nextPreset.label}」`);
       } else if (action === 'reset') {
         resetDemo();
       }
@@ -1807,7 +2085,6 @@ function bindEvents() {
         state.webSearchMode = !state.webSearchMode;
         state.selectedIndex = 0;
         renderList();
-        showToast(state.webSearchMode ? '已进入网页搜索模式' : '已返回标签页搜索');
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         const items = getSelectableItems();
@@ -1861,7 +2138,6 @@ function bindEvents() {
     state.webSearchMode = !state.webSearchMode;
     state.selectedIndex = 0;
     renderList();
-    showToast(state.webSearchMode ? '已进入网页搜索模式' : '已返回标签页搜索');
   });
 
   document.getElementById('sim-ai-btn')?.addEventListener('click', toggleAiGrouping);
@@ -1949,16 +2225,36 @@ function bindEvents() {
   systemDarkQuery.addEventListener('change', () => {
     if (!state.siteThemeManual) {
       applySiteTheme(systemDarkQuery.matches ? 'dark' : 'light', { persist: false, transition: 'none' });
-    } else if (state.themeMode === 'system') {
-      applyThemeAndAccent({ immediate: true });
     }
   });
+}
+
+// ─── 动态同步吸顶页头高度（供锚点 scroll-padding-top 与首屏高度使用） ───
+function setupHeaderHeightSync() {
+  const header = document.getElementById('site-header');
+  if (!header) return;
+  const sync = () => {
+    const height = Math.ceil(header.getBoundingClientRect().height);
+    if (height > 0) {
+      document.documentElement.style.setProperty('--site-header-height', `${height}px`);
+    }
+  };
+  sync();
+  if ('ResizeObserver' in window) {
+    const ro = new ResizeObserver(sync);
+    ro.observe(header);
+  }
+  window.addEventListener('resize', sync, { passive: true });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(sync);
+  }
 }
 
 // ─── 启动 ──────────────────────────────────────────────────
 function init() {
   renderThemeAndAccentControls();
   applySiteTheme(state.siteTheme, { persist: false, transition: 'none' });
+  setupHeaderHeightSync();
   renderDock();
   renderCategoryBar();
   renderList();
