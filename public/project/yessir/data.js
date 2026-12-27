@@ -18,10 +18,8 @@ export const ACCENT_PRESETS = [
 ];
 
 export const THEME_MODES = [
-  { key: 'auto', label: '自动', desc: '按当前网页明暗自动适配' },
   { key: 'light', label: '浅色', desc: '保持通透浅色玻璃面板' },
   { key: 'dark', label: '深色', desc: '切换至深邃暮色玻璃面板' },
-  { key: 'system', label: '系统', desc: '跟随操作系统深浅模式' },
 ];
 
 export const AI_GROUPS = [
