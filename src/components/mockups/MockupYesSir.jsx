@@ -1,25 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import yessirLogo from '../../assets/mockups/yessir-logo.png'
 import styles from './MockupYesSir.module.css'
-
-const OPEN_TABS = [
-  { brand: 'google', label: 'Google', active: true },
-  { brand: 'figma', label: 'Figma' },
-  { brand: 'github', label: 'GitHub' },
-  { brand: 'feishu', label: '飞书' },
-  { brand: 'notion', label: 'Notion' },
-  { brand: 'figma', label: '组件' },
-  { brand: 'github', label: 'PR42' },
-  { brand: 'feishu', label: '清单' },
-  { brand: 'google', label: 'Docs' },
-  { brand: 'notion', label: '复盘' },
-]
-
-const TAB_GROUPS = [
-  { label: '产品设计', count: 3, className: 'gDesign' },
-  { label: '开发进度', count: 4, className: 'gDev' },
-  { label: '用户研究', count: 3, className: 'gUx' },
-]
 
 function BrandFavicon({ brand, className = '' }) {
   let svg = null
@@ -84,17 +65,17 @@ function BrandFavicon({ brand, className = '' }) {
     )
   }
 
-  return <span className={`${styles.favSlot} ${className}`}>{svg}</span>
+  return <span className={`${styles.fav} ${className}`}>{svg}</span>
 }
 
 function PinIcon() {
   return (
     <svg
-      className={styles.dockPinIco}
+      className={styles.pinIcon}
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.5"
+      strokeWidth="1.4"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -105,315 +86,318 @@ function PinIcon() {
   )
 }
 
+function AiSparkIcon({ className = '' }) {
+  return (
+    <svg className={`${styles.aiIcon} ${className}`} viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M6.04 5.1a.75.75 0 0 1 1.48 0A2.92 2.92 0 0 0 10.9 8.48a.75.75 0 0 1 0 1.48 2.92 2.92 0 0 0-3.38 3.38.75.75 0 0 1-1.48 0A2.92 2.92 0 0 0 2.66 9.96a.75.75 0 0 1 0-1.48A2.92 2.92 0 0 0 6.04 5.1Z"
+        fill="currentColor"
+        opacity="0.72"
+      />
+      <path
+        d="M11.25 2.48a.5.5 0 0 1 1 0A1.31 1.31 0 0 0 13.52 3.75a.5.5 0 0 1 0 1 1.31 1.31 0 0 0-1.27 1.27.5.5 0 0 1-1 0A1.31 1.31 0 0 0 9.98 4.75a.5.5 0 0 1 0-1 1.31 1.31 0 0 0 1.27-1.27Z"
+        fill="currentColor"
+      />
+    </svg>
+  )
+}
+
+const SCATTER_CARDS = [
+  { key: 's1', brand: 'figma', className: 'scatter1', lineW: '58%' },
+  { key: 's2', brand: 'github', className: 'scatter2', lineW: '62%' },
+  { key: 's3', brand: 'feishu', className: 'scatter3', lineW: '52%' },
+  { key: 's4', brand: 'notion', className: 'scatter4', lineW: '64%' },
+  { key: 's5', brand: 'google', className: 'scatter5', lineW: '50%' },
+  { key: 's6', brand: 'figma', className: 'scatter6', lineW: '56%' },
+]
+
+const AI_GROUPS = [
+  {
+    key: 'design',
+    title: '产品设计',
+    count: 3,
+    brands: ['figma', 'notion'],
+    cardClass: 'groupCard1',
+    dotClass: 'groupDotDesign',
+  },
+  {
+    key: 'dev',
+    title: '开发进度',
+    count: 4,
+    brands: ['github', 'google'],
+    cardClass: 'groupCard2',
+    dotClass: 'groupDotDev',
+  },
+  {
+    key: 'ux',
+    title: '用户研究',
+    count: 3,
+    brands: ['feishu', 'notion'],
+    cardClass: 'groupCard3',
+    dotClass: 'groupDotUx',
+  },
+]
+
 function MockupYesSir({ isActive = false }) {
   const demoRef = useRef(null)
+  const [isInView, setIsInView] = useState(true)
+  const [isDocVisible, setIsDocVisible] = useState(
+    () => typeof document === 'undefined' || !document.hidden,
+  )
 
   useEffect(() => {
     const el = demoRef.current
-    if (!el) return undefined
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined
 
-    const syncScale = () => {
-      const rect = el.getBoundingClientRect()
-      const width = rect.width
-      const height = rect.height
-      if (width <= 0) return
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        setIsInView(entry.isIntersecting)
+      },
+      { threshold: 0.01 },
+    )
 
-      const isCompact = width <= 420
-      const baseW = isCompact ? 520 : 760
-      const minH = isCompact ? 305 : 427.5
-      const baseH = height > 0 ? Math.max(minH, baseW * (height / width)) : minH
-
-      el.dataset.compact = isCompact ? 'true' : 'false'
-      el.style.setProperty('--stage-w', `${baseW}px`)
-      el.style.setProperty('--stage-h', `${baseH.toFixed(1)}px`)
-      el.style.setProperty('--stage-scale', (width / baseW).toFixed(5))
-    }
-
-    syncScale()
-
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', syncScale)
-      return () => window.removeEventListener('resize', syncScale)
-    }
-
-    const observer = new ResizeObserver(syncScale)
-    observer.observe(el)
-    return () => observer.disconnect()
+    io.observe(el)
+    return () => io.disconnect()
   }, [])
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined
+
+    const handleVisibility = () => setIsDocVisible(!document.hidden)
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => document.removeEventListener('visibilitychange', handleVisibility)
+  }, [])
+
+  const isPaused = isActive && (!isInView || !isDocVisible)
 
   return (
     <div
       ref={demoRef}
       className={styles.demo}
       data-active={isActive ? 'true' : 'false'}
+      data-paused={isPaused ? 'true' : 'false'}
       data-native-dark="true"
-      data-compact="false"
       role="img"
-      aria-label="YesSir V1.5.8 液态玻璃面板演示：跨窗口秒搜、拖拽置顶槽与 AI 聚合标签分组"
+      aria-label="YesSir 建筑画廊三幕动态演示：跨窗口搜索聚焦、弧线拖拽置顶槽与 AI 聚合标签分组"
     >
-      <div className={styles.virtualStage} aria-hidden="true">
-        <div className={styles.camera}>
-          {/* 精简浏览器标签栏 */}
-          <div className={styles.browserBar}>
-            <div className={styles.trafficLights}>
-              <span />
-              <span />
-              <span />
-            </div>
+      <div className={styles.grain} aria-hidden="true" />
 
-            <div className={styles.tabsStage}>
-              <div className={styles.openTabs}>
-                {OPEN_TABS.map((tab, idx) => (
-                  <div
-                    key={`${tab.label}-${idx}`}
-                    className={`${styles.bTab}${tab.active ? ` ${styles.bTabActive}` : ''}`}
-                  >
-                    <BrandFavicon brand={tab.brand} className={styles.favTab} />
-                    <span className={styles.bTabLbl}>{tab.label}</span>
-                  </div>
-                ))}
-              </div>
+      {/* 建筑画册参考标尺与三幕角标 */}
+      <div className={styles.frame} aria-hidden="true">
+        <span className={`${styles.tick} ${styles.tickTl}`} />
+        <span className={`${styles.tick} ${styles.tickTr}`} />
+        <span className={`${styles.tick} ${styles.tickBl}`} />
+        <span className={`${styles.tick} ${styles.tickBr}`} />
+        <span className={styles.captionBl}>
+          <span className={`${styles.actCap} ${styles.actCap1}`}>01 / Tab Search</span>
+          <span className={`${styles.actCap} ${styles.actCap2}`}>02 / Pin Dock</span>
+          <span className={`${styles.actCap} ${styles.actCap3}`}>03 / AI Group</span>
+        </span>
+        <span className={styles.captionBr}>Chrome Extension</span>
+      </div>
 
-              <div className={styles.groupedTabs}>
-                {TAB_GROUPS.map((group) => (
-                  <div
-                    key={group.label}
-                    className={`${styles.tabGroupChip} ${styles[group.className]}`}
-                  >
-                    <span>{group.label}</span>
-                    <span className={styles.groupCount}>{group.count}</span>
-                    <span className={styles.groupDot} />
-                    <span className={styles.groupDot} />
-                    <span className={styles.groupDot} />
-                  </div>
-                ))}
-              </div>
-            </div>
+      <div className={styles.stage} aria-hidden="true">
+        {/* A. 定格与第 1 幕后景双薄卡 */}
+        <div className={`${styles.ghost} ${styles.ghostLeft}`}>
+          <div className={styles.ghostHead}>
+            <BrandFavicon brand="notion" className={styles.favGhost} />
+            <span className={styles.ghostLine} style={{ width: '44%' }} />
+          </div>
+          <span className={styles.ghostLine} style={{ width: '68%', opacity: 0.65 }} />
+        </div>
 
-            <span className={styles.newTabBtn}>+</span>
+        <div className={`${styles.ghost} ${styles.ghostRight}`}>
+          <div className={`${styles.ghostHead} ${styles.ghostHeadEnd}`}>
+            <span className={styles.ghostLine} style={{ width: '34px' }} />
+            <BrandFavicon brand="google" className={styles.favGhost} />
+          </div>
+        </div>
+
+        {/* B. 前景玻璃主搜索卡 */}
+        <div className={styles.panel}>
+          <div className={styles.sheen} />
+          <div className={styles.edgeGlow} />
+
+          <div className={styles.stamp}>
+            <span className={styles.brand}>
+              <img className={styles.logoImg} src={yessirLogo} alt="" />
+              <span className={styles.brandName}>YesSir</span>
+            </span>
+
+            <span className={styles.aiBtn}>
+              <span className={styles.aiBtnBase}>
+                <AiSparkIcon />
+                <span>AI 聚合</span>
+              </span>
+              <span className={styles.aiBtnActive}>
+                <AiSparkIcon className={styles.aiIconActive} />
+                <span>AI 聚合</span>
+              </span>
+              <span className={styles.aiRipple} />
+            </span>
           </div>
 
-          {/* 液态玻璃渐变舞台 */}
-          <div className={styles.glassStage}>
-            {/* YesSir V1.5.8 主面板 */}
-            <div className={styles.panel}>
-              <div className={styles.edgeGlowRight} />
-              <div className={styles.panelInner}>
-                <header className={styles.topbar}>
-                  <img className={styles.brandLogo} src={yessirLogo} alt="" />
+          <div className={styles.searchBar}>
+            <span className={styles.searchIconStack}>
+              <svg className={styles.searchIconBase} viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.45" />
+                <path d="M10.7 10.7 14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+              <svg className={styles.searchIconActive} viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.45" />
+                <path d="M10.7 10.7 14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </span>
 
-                  <div className={styles.topActions}>
-                    <span className={styles.aiButton}>
-                      <svg className={styles.aiIcon} viewBox="0 0 16 16" aria-hidden="true">
-                        <path
-                          d="M6.04 5.1a.75.75 0 0 1 1.48 0A2.92 2.92 0 0 0 10.9 8.48a.75.75 0 0 1 0 1.48 2.92 2.92 0 0 0-3.38 3.38.75.75 0 0 1-1.48 0A2.92 2.92 0 0 0 2.66 9.96a.75.75 0 0 1 0-1.48A2.92 2.92 0 0 0 6.04 5.1Z"
-                          fill="currentColor"
-                          opacity="0.72"
-                        />
-                        <path
-                          d="M11.25 2.48a.5.5 0 0 1 1 0A1.31 1.31 0 0 0 13.52 3.75a.5.5 0 0 1 0 1 1.31 1.31 0 0 0-1.27 1.27.5.5 0 0 1-1 0A1.31 1.31 0 0 0 9.98 4.75a.5.5 0 0 1 0-1 1.31 1.31 0 0 0 1.27-1.27Z"
-                          fill="currentColor"
-                        />
-                      </svg>
-                      <span>AI 聚合</span>
-                      <span className={styles.clickPulse} />
-                    </span>
-
-                    <span className={styles.toolPill}>
-                      <span className={styles.toolIconBtn}>
-                        <svg className={styles.toolIcon} viewBox="0 0 16 16" aria-hidden="true">
-                          <path
-                            d="M5 12.6h3.6a4.1 4.1 0 1 0 0-8.2H5.6"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.65"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            opacity="0.72"
-                          />
-                          <path d="M5.6 2.3 2.5 4.4l3.1 2.1Z" fill="currentColor" />
-                        </svg>
-                      </span>
-                      <span className={styles.pillDivider} />
-                      <span className={styles.toolIconBtn}>
-                        <svg className={styles.toolIcon} viewBox="0 0 16 16" aria-hidden="true">
-                          <path
-                            fillRule="evenodd"
-                            clipRule="evenodd"
-                            d="M7.15 2h1.7l.33 1.46a4.4 4.4 0 0 1 1.07.44l1.28-.79 1.2 1.2-.79 1.28c.19.34.34.7.44 1.07L14 7.15v1.7l-1.46.33a4.4 4.4 0 0 1-.44 1.07l.79 1.28-1.2 1.2-1.28-.79c-.34.19-.7.34-1.07.44L8.85 14h-1.7l-.33-1.46a4.4 4.4 0 0 1-1.07-.44l-1.28.79-1.2-1.2.79-1.28a4.4 4.4 0 0 1-.44-1.07L2 8.85v-1.7l1.46-.33c.1-.37.25-.73.44-1.07l-.79-1.28 1.2-1.2 1.28.79c.34-.19.7-.34 1.07-.44L7.15 2ZM8 5.75a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5Z"
-                            fill="currentColor"
-                            opacity="0.78"
-                          />
-                        </svg>
-                      </span>
-                    </span>
-                  </div>
-                </header>
-
-                {/* 无边框底部主色线搜索栏 */}
-                <div className={styles.searchRow}>
-                  <svg className={styles.searchIcon} viewBox="0 0 16 16" aria-hidden="true">
-                    <circle cx="7" cy="7" r="4.8" fill="currentColor" opacity="0.24" />
-                    <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
-                    <path d="M10.8 10.8 14 14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-                  </svg>
-                  <div className={styles.searchInputStage}>
-                    <span className={styles.searchPlaceholder}>搜索标题、URL 或域名...</span>
-                    <span className={styles.typedWrap}>
-                      <span className={styles.typedText}>首页</span>
-                      <span className={styles.caret} />
-                    </span>
-                  </div>
-                  <span className={styles.searchHint}>
-                    按 <span className={styles.kbd}>Tab</span> 切换{' '}
-                    <span className={styles.modeBadge}>网页搜索</span> 模式
-                  </span>
-                </div>
-
-                {/* 列表区（3 组 5 行，真实品牌 SVG Favicon） */}
-                <div className={styles.listViewport}>
-                  <section className={styles.tabGroup}>
-                    <div className={styles.groupTitle}>Figma</div>
-                    <div className={`${styles.tabRow} ${styles.isSelected} ${styles.rowDragSource}`}>
-                      <span className={styles.activeDot} />
-                      <BrandFavicon brand="figma" className={styles.favChip} />
-                      <span className={styles.tabName}>
-                        <mark className={styles.hl}>首页</mark>改版 · 交互稿
-                      </span>
-                      <span className={styles.tagBadge}>内容详情</span>
-                    </div>
-                    <div className={`${styles.tabRow} ${styles.rowUnmatched}`}>
-                      <BrandFavicon brand="figma" className={styles.favChip} />
-                      <span className={styles.tabName}>Design System · 组件库</span>
-                      <span className={styles.tagBadge}>在线编辑</span>
-                    </div>
-                  </section>
-
-                  <section className={styles.tabGroup}>
-                    <div className={styles.groupTitle}>GitHub</div>
-                    <div className={styles.tabRow}>
-                      <BrandFavicon brand="github" className={styles.favChip} />
-                      <span className={styles.tabName}>
-                        <mark className={styles.hl}>首页</mark>加载优化 · PR #42
-                      </span>
-                      <span className={styles.tagBadge}>内容详情</span>
-                    </div>
-                    <div className={`${styles.tabRow} ${styles.rowUnmatched}`}>
-                      <BrandFavicon brand="github" className={styles.favChip} />
-                      <span className={styles.tabName}>Tab Sync · Issue #36</span>
-                      <span className={styles.tagBadge}>搜索结果</span>
-                    </div>
-                  </section>
-
-                  <section className={styles.tabGroup}>
-                    <div className={styles.groupTitle}>飞书</div>
-                    <div className={styles.tabRow}>
-                      <BrandFavicon brand="feishu" className={styles.favChip} />
-                      <span className={styles.tabName}>
-                        <mark className={styles.hl}>首页</mark>上线清单 · Q4
-                      </span>
-                      <span className={styles.tagBadge}>在线编辑</span>
-                    </div>
-                  </section>
-                </div>
-
-                {/* 底栏 */}
-                <footer className={styles.footer}>
-                  <div className={styles.prevWrap}>
-                    <span>上一个标签页：</span>
-                    <BrandFavicon brand="notion" className={styles.favFooter} />
-                    <strong>Notion · 发布复盘</strong>
-                  </div>
-                  <div className={styles.quickWrap}>
-                    <span className={styles.kbd}>Command</span>
-                    <span>+</span>
-                    <span className={styles.kbd}>E</span>
-                    <span className={styles.quickTxt}>快速切回</span>
-                  </div>
-                </footer>
-              </div>
-            </div>
-
-            {/* 幕2：右侧 3 格液态玻璃置顶槽 */}
-            <div className={styles.pinnedDock}>
-              <div className={styles.dockSlot}>
-                <div className={`${styles.dockSlotEmpty} ${styles.slot1Empty}`}>
-                  <span className={styles.dockNum}>1</span>
-                  <PinIcon />
-                  <span className={styles.dockEmptyLabel}>拖至此置顶</span>
-                </div>
-                <div className={styles.slot1Filled}>
-                  <span className={styles.dockNum}>1</span>
-                  <div className={styles.dockWinBar}>
-                    <div className={styles.dockDots}>
-                      <i />
-                      <i />
-                      <i />
-                    </div>
-                    <span className={styles.dockWinSite}>Figma</span>
-                  </div>
-                  <div className={styles.dockWinBody}>
-                    <div className={styles.dockFavBox}>
-                      <BrandFavicon brand="figma" className={styles.favDock} />
-                    </div>
-                    <div className={styles.dockWinTitle}>首页改版 · 交互稿</div>
-                    <div className={styles.dockWinTag}>内容详情</div>
-                  </div>
-                </div>
-                <div className={styles.slot1Outline} />
-              </div>
-
-              <div className={styles.dockSlot}>
-                <div className={styles.dockSlotEmpty}>
-                  <span className={styles.dockNum}>2</span>
-                  <PinIcon />
-                  <span className={styles.dockEmptyLabel}>空槽位</span>
-                </div>
-              </div>
-
-              <div className={styles.dockSlot}>
-                <div className={styles.dockSlotEmpty}>
-                  <span className={styles.dockNum}>3</span>
-                  <PinIcon />
-                  <span className={styles.dockEmptyLabel}>空槽位</span>
-                </div>
-              </div>
-            </div>
-
-            {/* 幕2：拖拽浮起卡片幻影 */}
-            <div className={styles.dragGhost}>
-              <BrandFavicon brand="figma" className={styles.favChip} />
-              <span>首页改版 · 交互稿</span>
-            </div>
-
-            {/* 幕3：整理中液态玻璃胶囊 */}
-            <div className={styles.processingToast}>
-              <span className={styles.emojiSlot}>
-                <span className={`${styles.tEmoji} ${styles.tEmoji1}`}>🫡</span>
-                <span className={`${styles.tEmoji} ${styles.tEmoji2}`}>🔍</span>
-                <span className={`${styles.tEmoji} ${styles.tEmoji3}`}>✨</span>
+            <div className={styles.querySlot}>
+              <span className={styles.placeholder}>搜索已打开的标签页…</span>
+              <span className={styles.typedWrap}>
+                <span className={styles.typedChar1}>首</span>
+                <span className={styles.typedChar2}>页</span>
+                <span className={styles.caret} />
               </span>
-              <strong>YesSir，正在整理 10 个标签页，请稍作等待…</strong>
+            </div>
+            <span className={styles.focusRail} />
+          </div>
+
+          <div className={styles.rows}>
+            <div className={`${styles.row} ${styles.rowPrimary}`}>
+              <span className={styles.rowHighlight} />
+              <span className={styles.rowDot} />
+              <div className={styles.rowInner}>
+                <BrandFavicon brand="figma" />
+                <span className={styles.rowTitle}>
+                  <span className={styles.kwWrap}>
+                    <span className={styles.kwBg} />
+                    <span className={styles.kwBase}>首页</span>
+                    <span className={styles.kwBlue}>首页</span>
+                  </span>
+                  改版 · 交互稿
+                </span>
+                <span className={styles.rowDomainWrap}>
+                  <span className={styles.rowDomainBase}>figma.com</span>
+                  <span className={styles.rowDomainActive}>figma.com</span>
+                </span>
+              </div>
             </div>
 
-            {/* 幕3：完成汇总卡 */}
-            <div className={styles.completeCard}>
-              <div className={styles.completeTitle}>
-                <span className={styles.completeCheck}>✓</span>
-                <span>已创建 3 个标签组</span>
-              </div>
-              <div className={styles.completePills}>
-                <span className={styles.cPill} style={{ '--c-color': '#2563EB' }}>
-                  <i />产品设计 <b>3</b>
-                </span>
-                <span className={styles.cPill} style={{ '--c-color': '#7C3AED' }}>
-                  <i />开发进度 <b>4</b>
-                </span>
-                <span className={styles.cPill} style={{ '--c-color': '#059669' }}>
-                  <i />用户研究 <b>3</b>
-                </span>
+            <div className={`${styles.row} ${styles.rowDim}`}>
+              <div className={styles.rowInner}>
+                <BrandFavicon brand="github" />
+                <span className={styles.rowTitle}>首页加载优化 · PR #42</span>
+                <span className={styles.rowDomain}>github.com</span>
               </div>
             </div>
+
+            <div className={`${styles.row} ${styles.rowDim}`}>
+              <div className={styles.rowInner}>
+                <BrandFavicon brand="feishu" />
+                <span className={styles.rowTitle}>首页上线清单</span>
+                <span className={styles.rowDomain}>feishu.cn</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* C. 第 2 幕右侧 3 格建筑感玻璃置顶槽 */}
+        <div className={styles.pinDock}>
+          <div className={`${styles.dockSlot} ${styles.slot1}`}>
+            <div className={styles.slotEmpty}>
+              <span className={styles.slotNum}>01</span>
+              <span className={styles.slotEmptyBody}>
+                <PinIcon />
+                <span className={styles.slotLabelLong}>拖至此置顶</span>
+                <span className={styles.slotLabelShort}>置顶</span>
+              </span>
+            </div>
+
+            <div className={styles.slotFilled}>
+              <span className={styles.slotNum}>01</span>
+              <span className={styles.slotAnchorDot} />
+              <div className={styles.slotFilledBody}>
+                <BrandFavicon brand="figma" className={styles.favDock} />
+                <span className={styles.slotTitle}>首页改版 · 交互稿</span>
+              </div>
+            </div>
+
+            <div className={styles.slotHalo} />
+          </div>
+
+          <div className={`${styles.dockSlot} ${styles.slot2}`}>
+            <div className={styles.slotEmptyIdle}>
+              <span className={styles.slotNum}>02</span>
+              <span className={styles.slotEmptyBody}>
+                <PinIcon />
+                <span className={styles.slotLabelLong}>空槽位</span>
+                <span className={styles.slotLabelShort}>空位</span>
+              </span>
+            </div>
+          </div>
+
+          <div className={`${styles.dockSlot} ${styles.slot3}`}>
+            <div className={styles.slotEmptyIdle}>
+              <span className={styles.slotNum}>03</span>
+              <span className={styles.slotEmptyBody}>
+                <PinIcon />
+                <span className={styles.slotLabelLong}>空槽位</span>
+                <span className={styles.slotLabelShort}>空位</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* D. 第 2 幕拖拽浮起玻璃卡片 */}
+        <div className={styles.dragCard}>
+          <BrandFavicon brand="figma" className={styles.favDrag} />
+          <span className={styles.dragTitle}>首页改版 · 交互稿</span>
+        </div>
+
+        {/* E. 第 3 幕散落背景网页薄卡（沿弧线向中心收拢） */}
+        <div className={styles.scatterLayer}>
+          {SCATTER_CARDS.map((card) => (
+            <div
+              key={card.key}
+              className={`${styles.scatterCard} ${styles[card.className]}`}
+            >
+              <BrandFavicon brand={card.brand} className={styles.favScatter} />
+              <span className={styles.scatterLine} style={{ width: card.lineW }} />
+            </div>
+          ))}
+        </div>
+
+        {/* F. 第 3 幕居中的 AI 聚合完成展板 */}
+        <div className={styles.aiResult}>
+          <div className={styles.resultHead}>
+            <div className={styles.resultHeadLeft}>
+              <img className={styles.resultLogo} src={yessirLogo} alt="" />
+              <span className={styles.resultCheck}>✓</span>
+              <span className={styles.resultTitle}>已整理为 3 个标签组</span>
+            </div>
+            <span className={styles.resultMeta}>10 TABS</span>
+          </div>
+
+          <div className={styles.groupGrid}>
+            {AI_GROUPS.map((group) => (
+              <div
+                key={group.key}
+                className={`${styles.groupCard} ${styles[group.cardClass]}`}
+              >
+                <div className={styles.groupTop}>
+                  <span className={`${styles.groupDot} ${styles[group.dotClass]}`} />
+                  <span className={styles.groupCount}>{group.count}</span>
+                </div>
+                <div className={styles.groupName}>{group.title}</div>
+                <div className={styles.groupIcons}>
+                  {group.brands.map((brand, idx) => (
+                    <BrandFavicon
+                      key={`${group.key}-${brand}-${idx}`}
+                      brand={brand}
+                      className={styles.favGroup}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
