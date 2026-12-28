@@ -39,11 +39,14 @@ function NewsFeed({ isHeroComplete, skipEntranceAnimation }) {
       })
   }, [])
 
+  const items = Array.isArray(news?.items) ? news.items : []
+  const isEmpty = !loading && !error && items.length === 0
+
   useGSAP(() => {
     if (
       loading ||
       error ||
-      !news?.items?.length ||
+      !items.length ||
       !isHeroComplete
     ) return
 
@@ -75,7 +78,7 @@ function NewsFeed({ isHeroComplete, skipEntranceAnimation }) {
       loading,
       error,
       isHeroComplete,
-      news?.items?.length,
+      items.length,
       skipEntranceAnimation,
     ],
     revertOnUpdate: true,
@@ -107,7 +110,11 @@ function NewsFeed({ isHeroComplete, skipEntranceAnimation }) {
           <p className={styles.error}>资讯加载失败，请稍后再试</p>
         )}
 
-        {news?.items?.map((item, index) => (
+        {isEmpty && (
+          <p className={styles.empty}>暂无最新资讯，稍后再来看看</p>
+        )}
+
+        {items.map((item, index) => (
           <NewsItem key={item.id || index} item={item} index={index} />
         ))}
       </div>
