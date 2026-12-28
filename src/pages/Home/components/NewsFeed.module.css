@@ -68,7 +68,8 @@
   50% { opacity: 0.4; }
 }
 
-.error {
+.error,
+.empty {
   padding: 24px;
   text-align: center;
   font-size: 0.85rem;
