@@ -1327,6 +1327,28 @@ html.is-theme-transitioning .sim-backdrop {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
 
+.site-badge.is-favicon {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(22, 27, 39, 0.07);
+  padding: 3.5px;
+  color: #24292F;
+  box-shadow: none;
+}
+
+.site-badge.is-favicon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+:root[data-site-theme="dark"] .hero-chip .site-badge.is-favicon,
+[data-ys-theme="dark"] .site-badge.is-favicon {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #F3F5FA;
+  box-shadow: none;
+}
+
 /* ─── 通用区块标题 ────────────────────────────────────────── */
 .section-head {
   max-width: 720px;
@@ -1750,6 +1772,22 @@ html.is-theme-transitioning .sim-backdrop {
   align-items: center;
   justify-content: center;
   line-height: 1;
+}
+
+.dock-win-fav-badge.is-favicon {
+  background: transparent;
+  padding: 1px;
+  color: #24292F;
+}
+
+.dock-win-fav-badge.is-favicon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+[data-ys-theme="dark"] .dock-win-fav-badge.is-favicon {
+  color: #F3F5FA;
 }
 
 .dock-win-text {

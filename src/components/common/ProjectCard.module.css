@@ -79,8 +79,8 @@
     filter 400ms ease;
 }
 
-/* 暗色模式：mockup 为亮色烘焙图，降亮降饱和避免白块刺眼 */
-:global([data-theme='dark']) .mockupInner {
+/* 暗色模式：未适配原生暗色的 mockup 降亮降饱和，避免白块刺眼 */
+:global([data-theme='dark']) .mockupInner:not(:has([data-native-dark='true'])) {
   filter: brightness(0.85) saturate(0.9);
 }
 

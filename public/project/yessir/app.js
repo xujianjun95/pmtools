@@ -82,6 +82,39 @@ function highlightMatch(text, query) {
   return safe.replace(new RegExp(`(${escaped})`, 'gi'), '<mark>$1</mark>');
 }
 
+const SITE_FAVICON_SVGS = {
+  飞书: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3.2c4.1 1.6 7.4 4.2 9.4 7.7L9.3 13.4 4.2 5.4c-.5-.8.4-2.5 1.3-2.2Z" fill="#00D6B9"/><path d="M19.8 6.8c-2.6 1.8-6.4 3.8-10.5 6.6l-1.9 5.5c4.7-1.1 9.6-4.1 12.9-8.8.7-1 .4-3.9-.5-3.3Z" fill="#3370FF"/><path d="M4.2 5.4c2.4 2.5 5.1 4.6 7.9 6.2L9.3 13.4 7.4 18.9c-2.5-3.5-3.8-8.2-3.2-13.5Z" fill="#1456F0"/><path d="M7.4 18.9l4.9-5.5c2.2 1.6 4.7 2.5 7.2 2.4-2.9 2.7-7.4 4.4-12.1 3.1Z" fill="#00B6A0" opacity="0.92"/></svg>',
+  Figma: '<svg viewBox="0 0 38 57" aria-hidden="true"><path d="M19 28.5A9.5 9.5 0 1 1 28.5 19 9.5 9.5 0 0 1 19 28.5Z" fill="#1ABCFE"/><path d="M9.5 47.5A9.5 9.5 0 0 1 19 38v9.5a9.5 9.5 0 0 1-9.5 0Z" fill="#0ACF83"/><path d="M19 0v19h9.5a9.5 9.5 0 1 0 0-19Z" fill="#FF7262"/><path d="M0 9.5A9.5 9.5 0 0 0 9.5 19H19V0H9.5A9.5 9.5 0 0 0 0 9.5Z" fill="#F24E1E"/><path d="M0 28.5A9.5 9.5 0 0 0 9.5 38H19V19H9.5A9.5 9.5 0 0 0 0 28.5Z" fill="#A259FF"/></svg>',
+  GitHub: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>',
+};
+
+const SITE_FAVICON_KEYS = {
+  飞书: 'feishu',
+  Figma: 'figma',
+  GitHub: 'github',
+};
+
+function renderSiteBadge(item, { extraClass = '', style = '' } = {}) {
+  const svg = SITE_FAVICON_SVGS[item.site];
+  const classAttr = extraClass ? ` ${extraClass}` : '';
+  if (svg) {
+    const styleAttr = style ? ` style="${style}"` : '';
+    const siteKey = SITE_FAVICON_KEYS[item.site] || '';
+    return `<span class="site-badge is-favicon${classAttr}" data-site="${siteKey}"${styleAttr} aria-hidden="true">${svg}</span>`;
+  }
+  const styleVal = `--badge-bg:${item.badgeBg}${style ? `;${style}` : ''}`;
+  return `<span class="site-badge${classAttr}" style="${styleVal}" aria-hidden="true">${escapeHtml(item.badge)}</span>`;
+}
+
+function renderDockFavicon(item) {
+  const svg = SITE_FAVICON_SVGS[item.site];
+  if (svg) {
+    const siteKey = SITE_FAVICON_KEYS[item.site] || '';
+    return `<span class="dock-win-fav-badge is-favicon" data-site="${siteKey}">${svg}</span>`;
+  }
+  return `<span class="dock-win-fav-badge" style="--badge-bg:${item.badgeBg}">${escapeHtml(item.badge)}</span>`;
+}
+
 function getTabById(id) {
   return state.tabs.find((t) => t.id === id) || null;
 }
@@ -531,7 +564,7 @@ function bindPinnedSlotDrag(slotEl, sourceIdx, slot) {
         moved = true;
         slotEl.classList.add('is-source-dragging');
         if (ghost) {
-          ghost.innerHTML = `<span class="site-badge" style="--badge-bg:${slot.badgeBg};width:20px;height:20px;font-size:11px">${slot.badge}</span><span>${escapeHtml(slot.title)}</span>`;
+          ghost.innerHTML = `${renderSiteBadge(slot, { style: 'width:20px;height:20px;padding:3px' })}<span>${escapeHtml(slot.title)}</span>`;
           ghost.hidden = false;
         }
       }
@@ -650,7 +683,7 @@ function renderDock() {
               </div>
               <div class="dock-win-body">
                 <div class="dock-win-fav" aria-hidden="true">
-                  <span class="dock-win-fav-badge" style="--badge-bg:${slot.badgeBg}">${escapeHtml(slot.badge)}</span>
+                  ${renderDockFavicon(slot)}
                 </div>
                 <div class="dock-win-text">
                   <div class="dock-win-title">${escapeHtml(slot.title)}</div>
@@ -825,7 +858,7 @@ function renderFooter() {
 
   prevBtn.disabled = false;
   prevBtn.innerHTML = `
-    <span class="site-badge" style="--badge-bg:${prevTab.badgeBg};width:18px;height:18px;font-size:10px" aria-hidden="true">${prevTab.badge}</span>
+    ${renderSiteBadge(prevTab, { style: 'width:18px;height:18px;padding:2.5px' })}
     <span class="sim-prev-title">${escapeHtml(prevTab.title)}</span>
   `;
 }
@@ -961,7 +994,7 @@ function renderList({ animateFlip = false } = {}) {
               data-tab-id="${tab.id}"
               data-flat-index="${idx}"
             >
-              <span class="site-badge" style="--badge-bg:${tab.badgeBg}" aria-hidden="true">${tab.badge}</span>
+              ${renderSiteBadge(tab)}
               <div class="sim-tab-info">
                 <span class="sim-tab-title">${highlightMatch(tab.title, state.query)}</span>
                 <span class="sim-tab-url">${highlightMatch(tab.url, state.query)} · ${escapeHtml(tab.windowLabel)}</span>
@@ -1138,7 +1171,7 @@ function startRowDrag(startEvent, tabId, rowEl) {
       dragSession.moved = true;
       rowEl.classList.add('is-dragging');
       if (ghost) {
-        ghost.innerHTML = `<span class="site-badge" style="--badge-bg:${tab.badgeBg};width:20px;height:20px;font-size:11px">${tab.badge}</span><span>${escapeHtml(tab.title)}</span>`;
+        ghost.innerHTML = `${renderSiteBadge(tab, { style: 'width:20px;height:20px;padding:3px' })}<span>${escapeHtml(tab.title)}</span>`;
         ghost.hidden = false;
       }
     }
