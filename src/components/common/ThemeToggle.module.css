@@ -1,74 +1,597 @@
-.textToggle {
-  padding: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  outline: none;
-  font-family: 'Fira Code', 'Consolas', 'Courier New', monospace;
-  -webkit-tap-highlight-color: transparent;
-}
+.toggle {
+  --toggle-w: 72px;
+  --toggle-h: 34px;
+  --toggle-pad: 3px;
+  --thumb-w: 34px;
+  --thumb-h: 28px;
+  --thumb-travel: 32px; /* 72 - 3*2 - 34 */
+  --dur: 640ms;
+  --ease-slide: cubic-bezier(0.32, 0.72, 0.22, 1);
 
-.textToggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
-.textTrack {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+  border-radius: 999px;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.toggle[data-dragging='true'] {
+  cursor: grabbing;
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- 药丸形液态玻璃轨道 ---------- */
+.track {
+  position: relative;
+  display: block;
+  width: var(--toggle-w);
+  height: var(--toggle-h);
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(222, 215, 206, 0.78) 0%,
+    rgba(241, 237, 231, 0.9) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 2px 10px rgba(42, 36, 28, 0.08),
+    inset 0 1.5px 3px rgba(58, 53, 48, 0.11),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    background var(--dur) ease,
+    border-color var(--dur) ease,
+    box-shadow var(--dur) ease;
+}
+
+.toggle[data-dark='true'] .track {
+  background: linear-gradient(
+    180deg,
+    rgba(30, 27, 24, 0.88) 0%,
+    rgba(48, 43, 38, 0.82) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.36),
+    inset 0 1.5px 4px rgba(0, 0, 0, 0.52),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- 轨道两侧静止线框图标 ---------- */
+.trackIcon {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
   display: flex;
   align-items: center;
-  background: var(--toggle-bg);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  padding: 2px;
+  justify-content: center;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.trackSun {
+  left: 11px;
+  color: rgba(242, 236, 226, 0.56);
+  opacity: 0;
   transition:
-    background-color 0.3s ease,
-    border-color 0.3s ease;
+    opacity 220ms ease,
+    transform 260ms var(--ease-slide);
 }
 
-[data-theme='dark'] .textTrack {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.1);
+.trackMoon {
+  right: 11px;
+  color: rgba(74, 66, 56, 0.5);
+  opacity: 1;
+  transition:
+    opacity 220ms ease,
+    transform 260ms var(--ease-slide);
 }
 
-.textItem {
+.toggle[data-dark='true'] .trackSun {
+  opacity: 1;
+  transition-delay: 430ms;
+}
+
+.toggle[data-dark='true'] .trackMoon {
+  opacity: 0;
+  transform: translateY(-50%) scale(0.75);
+  transition-duration: 130ms;
+  transition-delay: 0ms;
+}
+
+.toggle[data-dark='false'] .trackSun {
+  opacity: 0;
+  transform: translateY(-50%) scale(0.75);
+  transition-duration: 130ms;
+  transition-delay: 0ms;
+}
+
+.toggle[data-dark='false'] .trackMoon {
+  opacity: 1;
+  transition-delay: 430ms;
+}
+
+.trackSvg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+/* ---------- 液态玻璃滑块 ---------- */
+.thumb {
+  position: absolute;
+  top: calc(var(--toggle-pad) - 1px);
+  left: calc(var(--toggle-pad) - 1px);
+  width: var(--thumb-w);
+  height: var(--thumb-h);
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  color: #241f1a;
+  background: radial-gradient(
+    120% 105% at 50% 14%,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(244, 240, 234, 0.78) 54%,
+    rgba(220, 212, 200, 0.68) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 2px 7px rgba(42, 36, 28, 0.16),
+    0 1px 2px rgba(42, 36, 28, 0.1),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.98),
+    inset 0 -2px 4px rgba(138, 114, 84, 0.16);
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform var(--dur) var(--ease-slide),
+    background var(--dur) ease,
+    border-color var(--dur) ease,
+    box-shadow var(--dur) ease,
+    color var(--dur) ease;
+  will-change: transform;
+}
+
+/* 顶部液态玻璃弧面高光 */
+.thumbSpecular {
+  position: absolute;
+  inset: 1px 5px auto 5px;
+  height: 36%;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  filter: blur(0.4px);
+  pointer-events: none;
+  opacity: 0.85;
+  transition: opacity var(--dur) ease;
+}
+
+.toggle[data-dark='true'] .thumb {
+  color: #faf6ef;
+  transform: translate3d(var(--thumb-travel), 0, 0);
+  background: radial-gradient(
+    125% 110% at 50% 15%,
+    rgba(116, 108, 98, 0.44) 0%,
+    rgba(52, 47, 42, 0.64) 55%,
+    rgba(32, 29, 26, 0.8) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.5),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.34),
+    inset 0 -2.5px 5px rgba(214, 184, 142, 0.24);
+}
+
+.toggle[data-dark='true'] .thumbSpecular {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+.toggle:hover .thumb {
+  box-shadow:
+    0 3px 10px rgba(42, 36, 28, 0.2),
+    inset 0 1.5px 2.5px rgba(255, 255, 255, 1),
+    inset 0 -2px 5px rgba(138, 114, 84, 0.22);
+}
+
+.toggle[data-dark='true']:hover .thumb {
+  border-color: rgba(255, 255, 255, 0.38);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.56),
+    inset 0 1.5px 2.5px rgba(255, 255, 255, 0.42),
+    inset 0 -2.5px 6px rgba(224, 194, 150, 0.32);
+}
+
+.toggle:active:not([data-dragging='true']) .track {
+  transform: scale(0.97);
+}
+
+/* ---------- 滑块内部 SVG 形态（静止态） ---------- */
+.morphSvg {
   position: relative;
   z-index: 1;
-  padding: 4px 12px;
-  font-size: 12px;
-  line-height: 1;
-  color: var(--text-muted);
-  transition: color 0.3s ease;
-  user-select: none;
+  width: 17px;
+  height: 17px;
+  display: block;
+  overflow: visible;
 }
 
-.textActive {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-[data-theme='dark'] .textActive {
-  color: #fff;
-}
-
-.textThumb {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  height: calc(100% - 4px);
-  width: calc(50% - 2px);
-  background: var(--surface);
-  border-radius: 4px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+.sunRays {
+  transform-origin: 12px 12px;
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
   transition:
-    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    background-color 0.3s ease;
-  z-index: 0;
+    opacity 240ms ease,
+    transform 280ms var(--ease-slide);
 }
 
-[data-theme='dark'] .textThumb {
-  transform: translateX(100%);
-  background: #333;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+.sunCore {
+  transform-origin: 12px 12px;
+  fill: currentColor;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 240ms ease,
+    transform 280ms var(--ease-slide),
+    fill 240ms ease;
+}
+
+.eclipseRing {
+  transform-origin: 12px 12px;
+  stroke: #f5deb3;
+  opacity: 0;
+  transform: scale(0.92);
+  filter: drop-shadow(0 0 3px rgba(245, 212, 152, 0.85));
+  transition:
+    opacity 220ms ease,
+    transform 240ms var(--ease-slide);
+}
+
+.moonBody {
+  transform-origin: 12px 12px;
+  fill: #faf6ef;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.moonCutout {
+  transform-origin: 12px 12px;
+  transform: translate(0px, 0px) scale(1);
+  transition: transform 280ms var(--ease-slide);
+}
+
+/* 深色静止态：只显示饱满实心新月 */
+.toggle[data-dark='true'] .sunRays {
+  opacity: 0;
+  transform: scale(0.45) rotate(-32deg);
+}
+
+.toggle[data-dark='true'] .sunCore {
+  opacity: 0;
+  transform: scale(0.75);
+}
+
+.toggle[data-dark='true'] .moonBody {
+  opacity: 1;
+}
+
+.toggle[data-dark='true'] .moonCutout {
+  transform: translate(3.6px, -2.5px) scale(0.95);
+}
+
+/* ---------- 拖拽态：进度变量实时跟手驱动滑块与日食变形 ---------- */
+.toggle[data-dragging='true'] .thumb {
+  transition:
+    background 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    color 220ms ease;
+  transform: translate3d(var(--drag-x, 0px), 0, 0)
+    scaleX(var(--drag-sx, 1))
+    scaleY(var(--drag-sy, 1));
+}
+
+.toggle[data-dragging='true'] .trackSun {
+  transition: none;
+  opacity: var(--drag-track-sun, 0);
+  transform: translateY(-50%) scale(calc(0.8 + var(--drag-track-sun, 0) * 0.2));
+}
+
+.toggle[data-dragging='true'] .trackMoon {
+  transition: none;
+  opacity: var(--drag-track-moon, 0);
+  transform: translateY(-50%) scale(calc(0.8 + var(--drag-track-moon, 0) * 0.2));
+}
+
+.toggle[data-dragging='true'] .sunRays {
+  transition: none;
+  opacity: var(--drag-rays-opacity, 0);
+  transform: scale(var(--drag-rays-scale, 1)) rotate(var(--drag-rays-rot, 0deg));
+}
+
+.toggle[data-dragging='true'] .sunCore {
+  transition: none;
+  opacity: var(--drag-core-opacity, 0);
+  transform: scale(var(--drag-core-scale, 1));
+}
+
+.toggle[data-dragging='true'] .eclipseRing {
+  transition: none;
+  opacity: var(--drag-eclipse-opacity, 0);
+  transform: scale(var(--drag-eclipse-scale, 0.92));
+}
+
+.toggle[data-dragging='true'] .moonBody {
+  transition: none;
+  opacity: var(--drag-moon-opacity, 0);
+}
+
+.toggle[data-dragging='true'] .moonCutout {
+  transition: none;
+  transform: translate(var(--drag-cutout-x, 0px), var(--drag-cutout-y, 0px)) scale(0.96);
+}
+
+/* ---------- 切换过程：浅色 -> 深色（太阳收拢 → 日环食光环 → 新月展开） ---------- */
+.toggle[data-transition='to-dark'] .thumb {
+  animation: slideToDark var(--dur) var(--ease-slide) both;
+}
+
+.toggle[data-transition='to-dark'] .sunRays {
+  animation: raysToDark var(--dur) ease both;
+}
+
+.toggle[data-transition='to-dark'] .sunCore {
+  animation: coreToDark var(--dur) ease both;
+}
+
+.toggle[data-transition='to-dark'] .eclipseRing {
+  animation: eclipseFlash var(--dur) ease both;
+}
+
+.toggle[data-transition='to-dark'] .moonBody {
+  animation: moonBodyToDark var(--dur) ease both;
+}
+
+.toggle[data-transition='to-dark'] .moonCutout {
+  animation: moonCutoutToDark var(--dur) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ---------- 切换过程：深色 -> 浅色（新月合拢 → 日环食光环 → 太阳绽放） ---------- */
+.toggle[data-transition='to-light'] .thumb {
+  animation: slideToLight var(--dur) var(--ease-slide) both;
+}
+
+.toggle[data-transition='to-light'] .sunRays {
+  animation: raysToLight var(--dur) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.toggle[data-transition='to-light'] .sunCore {
+  animation: coreToLight var(--dur) ease both;
+}
+
+.toggle[data-transition='to-light'] .eclipseRing {
+  animation: eclipseFlash var(--dur) ease both;
+}
+
+.toggle[data-transition='to-light'] .moonBody {
+  animation: moonBodyToLight var(--dur) ease both;
+}
+
+.toggle[data-transition='to-light'] .moonCutout {
+  animation: moonCutoutToLight var(--dur) ease both;
+}
+
+/* 滑块带轻微液态拉伸的位移轨迹 */
+@keyframes slideToDark {
+  0% {
+    transform: translate3d(0, 0, 0) scaleX(1) scaleY(1);
+  }
+  42% {
+    transform: translate3d(calc(var(--thumb-travel) * 0.5), 0, 0) scaleX(1.07) scaleY(0.96);
+  }
+  82% {
+    transform: translate3d(calc(var(--thumb-travel) + 1px), 0, 0) scaleX(0.99) scaleY(1.01);
+  }
+  100% {
+    transform: translate3d(var(--thumb-travel), 0, 0) scaleX(1) scaleY(1);
+  }
+}
+
+@keyframes slideToLight {
+  0% {
+    transform: translate3d(var(--thumb-travel), 0, 0) scaleX(1) scaleY(1);
+  }
+  42% {
+    transform: translate3d(calc(var(--thumb-travel) * 0.5), 0, 0) scaleX(1.07) scaleY(0.96);
+  }
+  82% {
+    transform: translate3d(-1px, 0, 0) scaleX(0.99) scaleY(1.01);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scaleX(1) scaleY(1);
+  }
+}
+
+/* 太阳射线收拢与绽放 */
+@keyframes raysToDark {
+  0% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  32% {
+    opacity: 0;
+    transform: scale(0.45) rotate(28deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.45) rotate(28deg);
+  }
+}
+
+@keyframes raysToLight {
+  0%,
+  56% {
+    opacity: 0;
+    transform: scale(0.45) rotate(-28deg);
+  }
+  84% {
+    opacity: 1;
+    transform: scale(1.06) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+/* 中心日食内核 */
+@keyframes coreToDark {
+  0% {
+    opacity: 1;
+    fill: #241f1a;
+    transform: scale(1);
+  }
+  35%,
+  58% {
+    opacity: 1;
+    fill: #12100e;
+    transform: scale(1.08);
+  }
+  74%,
+  100% {
+    opacity: 0;
+    fill: #12100e;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes coreToLight {
+  0%,
+  26% {
+    opacity: 0;
+    fill: #12100e;
+    transform: scale(0.8);
+  }
+  42%,
+  60% {
+    opacity: 1;
+    fill: #12100e;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    fill: #241f1a;
+    transform: scale(1);
+  }
+}
+
+/* 滑过中央时的日环食暖金光环 */
+@keyframes eclipseFlash {
+  0%,
+  20% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  44%,
+  56% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  76%,
+  100% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* 新月主体与遮罩圆雕琢动画 */
+@keyframes moonBodyToDark {
+  0%,
+  50% {
+    opacity: 0;
+  }
+  66%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes moonCutoutToDark {
+  0%,
+  50% {
+    transform: translate(0.2px, -0.2px) scale(0.98);
+  }
+  100% {
+    transform: translate(3.6px, -2.5px) scale(0.95);
+  }
+}
+
+@keyframes moonBodyToLight {
+  0%,
+  36% {
+    opacity: 1;
+  }
+  52%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes moonCutoutToLight {
+  0% {
+    transform: translate(3.6px, -2.5px) scale(0.95);
+  }
+  46%,
+  100% {
+    transform: translate(0.1px, -0.1px) scale(0.98);
+  }
+}
+
+/* 移动端保证触控舒适 */
+@media (max-width: 768px) {
+  .toggle {
+    min-height: 44px;
+    padding: 4px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .trackSun,
+  .trackMoon,
+  .thumb,
+  .thumbSpecular {
+    transition: none;
+  }
+
+  .toggle[data-transition] .thumb,
+  .toggle[data-transition] .sunRays,
+  .toggle[data-transition] .sunCore,
+  .toggle[data-transition] .eclipseRing,
+  .toggle[data-transition] .moonBody,
+  .toggle[data-transition] .moonCutout {
+    animation: none;
+  }
 }
