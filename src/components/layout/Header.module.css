@@ -293,6 +293,10 @@
     cursor: pointer;
   }
 
+  .mobileToggle .navIcon {
+    position: relative;
+  }
+
   .mobileToggle::before {
     content: '';
     position: absolute;
@@ -300,38 +304,6 @@
     border: 1px solid var(--border);
     border-radius: 50%;
     background: var(--surface);
-  }
-
-  .menuIcon {
-    position: relative;
-    width: 16px;
-    height: 13px;
-  }
-
-  .menuIcon span {
-    position: absolute;
-    left: 0;
-    width: 16px;
-    height: 1.5px;
-    border-radius: 2px;
-    background: currentColor;
-    transition: transform 180ms ease, opacity 180ms ease;
-  }
-
-  .menuIcon span:nth-child(1) { top: 0; }
-  .menuIcon span:nth-child(2) { top: 5.5px; }
-  .menuIcon span:nth-child(3) { top: 11px; }
-
-  .mobileToggle[aria-expanded='true'] .menuIcon span:nth-child(1) {
-    transform: translateY(5.5px) rotate(45deg);
-  }
-
-  .mobileToggle[aria-expanded='true'] .menuIcon span:nth-child(2) {
-    opacity: 0;
-  }
-
-  .mobileToggle[aria-expanded='true'] .menuIcon span:nth-child(3) {
-    transform: translateY(-5.5px) rotate(-45deg);
   }
 
   .mobileMenu {
@@ -411,7 +383,6 @@
   .navLink,
   .mobileMenu a,
   .mobileMenu,
-  .menuIcon span,
   .submenuChevron {
     transition: none;
   }
