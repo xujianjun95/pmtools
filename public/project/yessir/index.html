@@ -8,6 +8,7 @@
       name="description"
       content="YesSir 是一款 Chrome 标签页管理扩展。双击 ⌘ 或 Ctrl，跨窗口秒搜、AI 智能分组、拖拽置顶与后悔药找回。"
     />
+    <link rel="preload" as="image" href="/project/yessir/assets/yessir-folder.webp" fetchpriority="high" />
     <link rel="icon" type="image/png" sizes="48x48" href="/project/yessir/assets/icon-48.png" />
     <link rel="icon" type="image/png" sizes="128x128" href="/project/yessir/assets/icon-128.png" />
     <script>
@@ -23,7 +24,7 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="/project/yessir/styles.css" />
+    <link rel="stylesheet" href="/project/yessir/styles.css?v=3" />
   </head>
   <body>
     <a class="skip-link" href="#demo">跳到交互演示</a>
@@ -36,7 +37,7 @@
             <div class="brand-wrap">
               <a href="#top" class="brand-link" aria-label="YesSir 返回顶部">
                 <img
-                  src="/project/yessir/assets/yessir-logo.png"
+                  src="/project/yessir/assets/icon-128.png"
                   width="36"
                   height="36"
                   alt="YesSir 小黄文件夹标志"
@@ -159,14 +160,18 @@
                       aria-label="点击 YesSir 小黄文件夹标志触发弹跳彩蛋"
                       title="点我试试"
                     >
-                      <img
-                        src="/project/yessir/assets/yessir-logo-eyeless.png"
-                        width="360"
-                        height="360"
-                        alt="YesSir 大号小黄文件夹标志，里面装着一张蓝色网页标签"
-                        class="hero-folder-img"
-                        draggable="false"
-                      />
+                      <span class="hero-folder-img" aria-hidden="true">
+                        <img
+                          class="hero-folder-hd"
+                          src="/project/yessir/assets/yessir-folder.webp"
+                          width="720"
+                          height="720"
+                          alt=""
+                          draggable="false"
+                          fetchpriority="high"
+                          onload="this.classList.add('is-loaded')"
+                        />
+                      </span>
                       <span class="hero-folder-eyes" aria-hidden="true">
                         <span class="hero-eye-group">
                           <span class="hero-eye hero-eye-left">
@@ -310,7 +315,7 @@
                     title="点一下试试"
                   >
                     <img
-                      src="/project/yessir/assets/yessir-logo.png"
+                      src="/project/yessir/assets/icon-128.png"
                       width="28"
                       height="28"
                       alt=""

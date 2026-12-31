@@ -1597,18 +1597,6 @@ function setupHeroMotion() {
   if (stage) {
     stage.dataset.motionIdle = 'true';
 
-    let floatingTimer = null;
-    if (isReducedMotion()) {
-      stage.classList.add('is-entered');
-    } else {
-      requestAnimationFrame(() => {
-        stage.classList.add('is-entered');
-      });
-      floatingTimer = setTimeout(() => {
-        if (!isReducedMotion()) stage.classList.add('is-floating');
-      }, 950);
-    }
-
     // 几何热区 + 多深度二阶弹簧物理引擎（仅非 touch、非 reduced-motion）
     const INNER_RATIO = 1.24;
     const OUTER_RATIO = 1.72;
@@ -1935,15 +1923,8 @@ function setupHeroMotion() {
     // 动态响应系统「减弱动态效果」切换
     reducedMotionQuery.addEventListener('change', () => {
       if (isReducedMotion()) {
-        if (floatingTimer) {
-          clearTimeout(floatingTimer);
-          floatingTimer = null;
-        }
-        stage.classList.remove('is-floating');
         stage.style.setProperty('--hero-scroll', '0');
         resetImmediate();
-      } else {
-        stage.classList.add('is-floating');
       }
     });
 
