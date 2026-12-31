@@ -53,6 +53,8 @@
 }
 
 .right {
+  --toggle-width: 55px;
+  --toggle-height: 24px;
   display: flex;
   align-items: center;
   gap: 14px;

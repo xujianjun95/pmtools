@@ -1,6 +1,5 @@
 // 原生 WebGL 1 + Web Audio API 驱动的 3D 月球日全食切换与螺旋星轨粒子引擎
 
-const A = 112
 const RT = 99
 const RK = 88
 const RS = 83
@@ -10,7 +9,6 @@ const MOON_LON_OFFSET = 2.4
 const MOON_LAT_OFFSET = 0.5
 const PARTICLE_COUNT = 2000
 const HERO_STAR_COUNT = 130
-const SUN_POS_X_RATIO = A / 422
 
 const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v))
 
@@ -45,7 +43,7 @@ function springStep(x, v, target, omega, zeta, dt) {
   ]
 }
 
-function slotSdf(x, y) {
+function slotSdf(x, y, A) {
   const cx = clamp(x, -A, A)
   return Math.hypot(x - cx, y) - RT
 }
@@ -337,7 +335,7 @@ void main() {
 }
 `
 
-const BUTTON_FRAG = `
+const buttonFragment = (A) => `
 precision highp float;
 
 uniform vec2 uRes, uK, uDir, uHalf;
@@ -346,7 +344,7 @@ uniform mat3 uRot;
 uniform vec4 uC[${CRATER_COUNT}];
 uniform vec4 uY;
 
-const float A = ${A}.0, RT = ${RT}.0, RK = ${RK}.0, RS = ${RS}.0;
+const float A = ${A.toFixed(6)}, RT = ${RT}.0, RK = ${RK}.0, RS = ${RS}.0;
 const vec2 S = vec2(A, 0.0);
 const vec3 KEY = vec3(-0.40, 0.72, 0.567);
 const int N = 12;
@@ -567,7 +565,7 @@ void main() {
 
     float ds = length(S - uK);
     float mid = 0.5 * (max(ds - RS, RK) + ds + RS);
-    vec3 L = vec3(uDir * mid / RK, mix(-0.34, 0.42, smoothstep(105.0, 224.0, ds))) - nw;
+    vec3 L = vec3(uDir * mid / RK, mix(-0.34, 0.42, smoothstep(105.0, 2.0 * A, ds))) - nw;
     float dl = max(length(L), 1e-4);
     L /= dl;
     float lam = smoothstep(-0.10, 1.05, dot(nn, L)) * smoothstep(-0.22, 0.20, dot(nw, L));
@@ -1013,7 +1011,13 @@ export function createEclipseButtonRenderer(canvas, button, options) {
     stencil: false,
     powerPreference: 'high-performance',
   })
-  const prog = gl && linkProgram(gl, FULLSCREEN_VERT, BUTTON_FRAG, ['p'])
+  // 轨道两端保持正圆，仅拉长中间的滑动距离。手机菜单沿用原始比例。
+  const style = getComputedStyle(button)
+  const trackWidth = parseFloat(style.getPropertyValue('--toggle-width')) || 76
+  const trackHeight = parseFloat(style.getPropertyValue('--toggle-height'))
+  const A = trackHeight ? RT * (trackWidth / trackHeight - 1) : 112
+  const logicalWidth = 2 * (A + RT)
+  const prog = gl && linkProgram(gl, FULLSCREEN_VERT, buttonFragment(A), ['p'])
   if (!gl || !prog) {
     onFallback?.()
     return null
@@ -1076,8 +1080,8 @@ export function createEclipseButtonRenderer(canvas, button, options) {
     t: 4,
     out: initialDark,
     pendingBurst: false,
-    u: 76 / 422,
-    uu: 76 / 422,
+    u: trackWidth / logicalWidth,
+    uu: trackWidth / logicalWidth,
     halfW: 366,
     halfH: 255,
   }
@@ -1094,7 +1098,7 @@ export function createEclipseButtonRenderer(canvas, button, options) {
   const getSunScreenPos = () => {
     const rect = button.getBoundingClientRect()
     return {
-      originX: rect.left + rect.width * 0.5 + rect.width * SUN_POS_X_RATIO,
+      originX: rect.left + rect.width * 0.5 + rect.width * A / logicalWidth,
       originY: rect.top + rect.height * 0.5,
     }
   }
@@ -1275,7 +1279,7 @@ export function createEclipseButtonRenderer(canvas, button, options) {
   }
 
   const resize = () => {
-    const bw = button.clientWidth || 76
+    const bw = button.clientWidth || trackWidth
     const cw = canvas.clientWidth || 192
     const ch = canvas.clientHeight || 148
     if (cw <= 0 || ch <= 0) return
@@ -1283,7 +1287,7 @@ export function createEclipseButtonRenderer(canvas, button, options) {
     canvas.width = Math.max(1, Math.round(cw * dpr))
     canvas.height = Math.max(1, Math.round(ch * dpr))
     gl.viewport(0, 0, canvas.width, canvas.height)
-    state.u = bw / 422
+    state.u = bw / logicalWidth
     state.uu = state.u * (canvas.width / cw)
     state.halfW = cw * 0.5 / state.u
     state.halfH = ch * 0.5 / state.u
@@ -1406,7 +1410,7 @@ export function createEclipseButtonRenderer(canvas, button, options) {
           state.ly = (-ey / d) * push
           state.movedAt = performance.now() / 1000
         } else {
-          state.lx = slotSdf(lx, ly) < 18 ? 7 : 0
+          state.lx = slotSdf(lx, ly, A) < 18 ? 7 : 0
         }
         wake()
       }
