@@ -3,7 +3,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 76px;
+  width: var(--toggle-width, 76px);
   height: 36px;
   flex-shrink: 0;
   overflow: visible;
@@ -24,7 +24,7 @@
 .toggle {
   position: relative;
   z-index: 1;
-  width: 76px;
+  width: 100%;
   height: 36px;
   padding: 0;
   border: 0;
@@ -35,6 +35,13 @@
   outline: none;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
+}
+
+/* 保留至少 76px 的点击宽度。 */
+.toggle::before {
+  content: '';
+  position: absolute;
+  inset: 0 min(0px, calc(50% - 38px));
 }
 
 .toggle:active {
@@ -50,8 +57,8 @@
 .fallbackTrack {
   position: relative;
   display: block;
-  width: 76px;
-  height: 36px;
+  width: var(--toggle-width, 76px);
+  height: var(--toggle-height, 36px);
   border-radius: 999px;
   background: #dedad3;
   box-shadow: inset 0 2px 6px rgba(26, 23, 20, 0.14);
@@ -69,8 +76,8 @@
   position: absolute;
   right: 3px;
   top: 3px;
-  width: 30px;
-  height: 30px;
+  height: calc(100% - 6px);
+  aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(circle at 42% 38%, #fff8dc 0%, #ffd275 55%, #f59e3c 100%);
   box-shadow: 0 0 14px rgba(255, 194, 77, 0.65);
@@ -85,8 +92,8 @@
   position: absolute;
   left: 2px;
   top: 2px;
-  width: 32px;
-  height: 32px;
+  height: calc(100% - 4px);
+  aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(circle at 34% 30%, #e6e2dc 0%, #a8a39b 58%, #77726a 100%);
   box-shadow: 0 2px 6px rgba(26, 23, 20, 0.28);
@@ -98,7 +105,7 @@
 }
 
 .wrap[data-dark='true'] .fallbackMoon {
-  transform: translateX(40px);
+  transform: translateX(calc(var(--toggle-width, 76px) - var(--toggle-height, 36px)));
   background: #0d0c0b;
   box-shadow: 0 0 0 1.5px rgba(235, 224, 206, 0.78), 0 0 10px rgba(220, 206, 184, 0.32);
 }
