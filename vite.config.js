@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -22,6 +23,17 @@ const localFontStyles = {
 
 const yessirStaticSite = {
   name: 'yessir-static-site',
+  // public 目录由 Vite 原样复制。只在构建时内联这个独立页面的样式，
+  // 让占位图和布局随 HTML 到达，高清图仍通过 preload 并行下载、独立缓存。
+  writeBundle({ dir }) {
+    const pageDir = join(dir, 'project/yessir')
+    const indexPath = join(pageDir, 'index.html')
+    const html = readFileSync(indexPath, 'utf8')
+    const css = readFileSync(join(pageDir, 'styles.css'), 'utf8')
+    const stylesheet = /<link\b[^>]*\bhref="\/project\/yessir\/styles\.css(?:\?[^"]*)?"[^>]*>/
+    const inlined = html.replace(stylesheet, () => `<style>${css}</style>`)
+    writeFileSync(indexPath, inlined)
+  },
   configureServer(server) {
     const indexPath = new URL('./public/project/yessir/index.html', import.meta.url)
 
