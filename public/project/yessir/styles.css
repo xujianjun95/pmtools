@@ -1004,6 +1004,8 @@ html.is-theme-transitioning .sim-backdrop {
 }
 
 .hero-folder-tilt {
+  /* 3D 倾斜时让点击穿过装饰层，始终由文件夹按钮接收。 */
+  pointer-events: none;
   position: relative;
   width: 100%;
   height: 100%;
@@ -1040,6 +1042,7 @@ html.is-theme-transitioning .sim-backdrop {
 }
 
 .hero-folder-btn {
+  pointer-events: auto;
   position: relative;
   z-index: 1;
   width: 100%;
