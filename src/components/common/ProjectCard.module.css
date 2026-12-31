@@ -60,6 +60,12 @@
   transition: box-shadow 650ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* 视频控制按钮位于整卡链接上方，其他区域仍可点击进入项目。 */
+.mockupWrap:has(video) {
+  z-index: 2;
+  pointer-events: none;
+}
+
 .mockupWrap::after {
   content: '';
   position: absolute;
@@ -277,7 +283,7 @@
     order: 1;
   }
 
-  .mockupInner {
+  .mockupInner:not(:has(video)) {
     height: clamp(210px, 58vw, 320px);
     aspect-ratio: auto;
   }

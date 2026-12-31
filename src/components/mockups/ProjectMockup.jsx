@@ -5,7 +5,7 @@ import MockupDangAnalysis from './MockupDangAnalysis'
 function ProjectMockup({ type, isActive = false }) {
   if (type === 'kada') return <MockupKada isActive={isActive} />
   if (type === 'dang-analysis') return <MockupDangAnalysis isActive={isActive} />
-  return <MockupYesSir isActive={isActive} />
+  return <MockupYesSir />
 }
 
 export default ProjectMockup
