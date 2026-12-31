@@ -24,7 +24,7 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="/project/yessir/styles.css?v=2" />
+    <link rel="stylesheet" href="/project/yessir/styles.css?v=3" />
   </head>
   <body>
     <a class="skip-link" href="#demo">跳到交互演示</a>
@@ -160,7 +160,18 @@
                       aria-label="点击 YesSir 小黄文件夹标志触发弹跳彩蛋"
                       title="点我试试"
                     >
-                      <span class="hero-folder-img" aria-hidden="true"></span>
+                      <span class="hero-folder-img" aria-hidden="true">
+                        <img
+                          class="hero-folder-hd"
+                          src="/project/yessir/assets/yessir-folder.webp"
+                          width="720"
+                          height="720"
+                          alt=""
+                          draggable="false"
+                          fetchpriority="high"
+                          onload="this.classList.add('is-loaded')"
+                        />
+                      </span>
                       <span class="hero-folder-eyes" aria-hidden="true">
                         <span class="hero-eye-group">
                           <span class="hero-eye hero-eye-left">
